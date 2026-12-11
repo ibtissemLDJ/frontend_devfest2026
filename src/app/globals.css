@@ -1,26 +1,78 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --sanad-primary: #2c5f14;
+  --sanad-primary-hover: #234c10;
+  --sanad-olive: #4a5d23;
+  --sanad-olive-tint: #f2f5ec;
+  --sanad-mint: #cdffb8;
+  --sanad-bg: #ffffff;
+  --sanad-nav-bg: #fcfdfb;
+  --color-border-subtle: #e6e5df;
+  --color-border-default: #dcdad2;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-jakarta: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-ibm: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-poppins: "Poppins", system-ui, -apple-system, sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+[dir="rtl"] body,
+[dir="rtl"] {
+  font-family: "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.font-jakarta {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+[dir="rtl"] .font-jakarta {
+  font-family: "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.font-ibm {
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+}
+
+[dir="rtl"] .font-ibm {
+  font-family: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+}
+
+.font-poppins {
+  font-family: "Poppins", system-ui, -apple-system, sans-serif;
+}
+
+[dir="rtl"] .font-poppins {
+  font-family: "IBM Plex Sans Arabic", "Poppins", system-ui, sans-serif;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #dcdad2;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b5b3a9;
 }

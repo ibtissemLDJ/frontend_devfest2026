@@ -1,0 +1,437 @@
+import type { Language } from '@/types/sanad';
+
+export interface SanadTranslations {
+  brand: string;
+  appTitle: string;
+  appDescription: string;
+  nav: {
+    demander: string;
+    verifier: string;
+    rediger: string;
+  };
+  models: {
+    cloud: string;
+    cloudDesc: string;
+    local: string;
+    localDesc: string;
+    apiLive: string;
+    apiDemo: string;
+  };
+  home: {
+    welcomePrefix: string;
+    welcomeBrand: string;
+    subtitleLine1: string;
+    subtitleLine2: string;
+    cards: {
+      demander: { title: string; desc: string };
+      verifier: { title: string; desc: string };
+      rediger: { title: string; desc: string };
+    };
+  };
+  sidebar: {
+    tabs: {
+      demander: string;
+      verifier: string;
+      rediger: string;
+    };
+    recentHeader: {
+      demander: string;
+      verifier: string;
+      rediger: string;
+    };
+    newSession: string;
+    deleteSession: string;
+    userName: string;
+    corpusBadge: string;
+    inspectJson: string;
+  };
+  ask: {
+    placeholder: string;
+    sendAria: string;
+    attachTooltip: string;
+    thinking: string;
+    waitSteps: [string, string, string];
+    rephrase: string;
+    coveredLabel: string;
+    coveredTopics: string;
+    suggestions: [string, string, string];
+    emptyTitle: string;
+    emptySub: string;
+  };
+  proof: {
+    title: string;
+    tabScan: string;
+    tabExcerpt: string;
+    editionLabel: string;
+    meta: {
+      text: string;
+      art: string;
+      jo: string;
+      date: string;
+      page: string;
+    };
+    verifiedBadge: string;
+    viewJoPage: string;
+    copyRef: string;
+    openPdf: string;
+    closeModal: string;
+    joHeader: string;
+    artShort: string;
+    artFull: string;
+    verifiedPagePrefix: string;
+    copied: string;
+  };
+  check: {
+    title: string;
+    fileMeta: string;
+    uploadBtn: string;
+    agentTrace: string;
+    rerun: string;
+    agentSteps: string[];
+    illegal: string;
+    missing: string;
+    conform: string;
+    inDoc: string;
+    proposedFix: string;
+    accept: string;
+    reject: string;
+    accepted: string;
+    rejected: string;
+    undo: string;
+    conformListLabel: string;
+    copyFixed: string;
+    copiedFixed: string;
+    noAcceptedYet: string;
+  };
+  draft: {
+    briefTitle: string;
+    docType: string;
+    roleLabel: string;
+    cityLabel: string;
+    trialLabel: string;
+    hoursLabel: string;
+    salaryLabel: string;
+    hint: string;
+    copyText: string;
+    docTitle: string;
+    docSub: string;
+    freeClause: string;
+    warnTrial: string;
+    warnHours: string;
+    allOk: string;
+    alertsCount: (n: number) => string;
+    verifiedCount: (n: number) => string;
+    defaultRole: string;
+    defaultCity: string;
+    defaultSalary: string;
+  };
+}
+
+export const TRANSLATIONS: Record<Language, SanadTranslations> = {
+  fr: {
+    brand: 'Sanad',
+    appTitle: 'Sanad — Assistant juridique pour le droit algérien',
+    appDescription:
+      'Sanad lit le Journal officiel pour vous, répond avec des citations vérifiées mot pour mot, vérifie vos contrats et rédige vos brouillons conformes.',
+    nav: {
+      demander: 'Demander',
+      verifier: 'Vérifier',
+      rediger: 'Rédiger',
+    },
+    models: {
+      cloud: 'Cloud rapide',
+      cloudDesc: 'Réponses rapides · Modèle Cloud',
+      local: 'Local · Ollama',
+      localDesc: 'Confidentiel · Exécution locale',
+      apiLive: 'Backend connecté',
+      apiDemo: 'Mode démo JORADP',
+    },
+    home: {
+      welcomePrefix: 'Bienvenue chez ',
+      welcomeBrand: 'Sanad',
+      subtitleLine1: 'Votre assistant juridique pour le droit algérien.',
+      subtitleLine2:
+        "Sanad lit le Journal officiel pour vous et cite toujours l'article, avec un lien vers la page du PDF officiel.",
+      cards: {
+        demander: {
+          title: 'Demandez',
+          desc: "Posez une question en français ou en arabe. Sanad répond en quelques phrases et montre l'article qui le prouve.",
+        },
+        verifier: {
+          title: 'Vérifiez',
+          desc: 'Déposez un contrat. Sanad le compare clause par clause au droit en vigueur et propose une correction.',
+        },
+        rediger: {
+          title: 'Rédigez',
+          desc: 'Remplissez quelques champs. Sanad rédige un brouillon dont chaque clause est appuyée par un texte.',
+        },
+      },
+    },
+    sidebar: {
+      tabs: {
+        demander: 'Demandé',
+        verifier: 'Vérifié',
+        rediger: 'Rédigé',
+      },
+      recentHeader: {
+        demander: 'Chats Récents',
+        verifier: 'Audits Récents',
+        rediger: 'Brouillons Récents',
+      },
+      newSession: 'Nouveau',
+      deleteSession: 'Supprimer',
+      userName: 'Ibtissem',
+      corpusBadge: 'JORADP 2020 – nov. 2026 · 1 842 textes',
+      inspectJson: 'Inspecter answers.json',
+    },
+    ask: {
+      placeholder: 'Posez une question de droit algérien…',
+      sendAria: 'Envoyer la question',
+      attachTooltip: 'Déposer un contrat à vérifier (.pdf, .docx)',
+      thinking: 'Recherche dans le Journal officiel…',
+      waitSteps: [
+        'Analyse de la question juridique',
+        'Recherche dans 1 842 textes du JORADP',
+        'Vérification mot pour mot des citations',
+      ],
+      rephrase: 'Reformuler la question',
+      coveredLabel: 'Voir les thèmes couverts',
+      coveredTopics:
+        'Relations de travail · Période d’essai · Durée du travail & congés · Commerce · Famille · Procédure civile · Marchés publics (hors actifs numériques)',
+      suggestions: [
+        'Combien de jours de congé annuel ?',
+        'Quelle est la durée légale du travail ?',
+        "Peut-on rompre le contrat pendant l'essai ?",
+      ],
+      emptyTitle: 'Nouvelle consultation juridique',
+      emptySub:
+        'Posez votre question sur le droit algérien. Chaque réponse est appuyée par un article vérifié du Journal officiel.',
+    },
+    proof: {
+      title: 'Preuve et source officielle',
+      tabScan: 'Page du JO',
+      tabExcerpt: 'Texte exact',
+      editionLabel: 'Édition',
+      meta: {
+        text: 'Texte',
+        art: 'Article',
+        jo: 'JO n°',
+        date: 'Publication',
+        page: 'Page',
+      },
+      verifiedBadge: 'Citation vérifiée mot pour mot',
+      viewJoPage: 'Voir la page du JO',
+      copyRef: 'Copier la référence',
+      openPdf: 'Ouvrir le PDF officiel',
+      closeModal: 'Fermer',
+      joHeader: 'Journal officiel de la République algérienne',
+      artShort: 'art.',
+      artFull: 'Article',
+      verifiedPagePrefix: 'Passage vérifié mot pour mot dans le PDF officiel, page',
+      copied: 'Copié dans le presse-papiers',
+    },
+    check: {
+      title: 'Vérification contre le droit en vigueur',
+      fileMeta: '3 pages · 11 clauses · analysé à l’instant',
+      uploadBtn: 'Déposer un document',
+      agentTrace: 'ÉTAPES DE L’AGENT',
+      rerun: 'Relancer',
+      agentSteps: [
+        'Lecture du document · 11 clauses extraites',
+        'Type identifié : contrat de travail à durée indéterminée',
+        'Recherche dans 1 842 textes · 6 articles retenus',
+        'Comparaison clause par clause',
+        '3 corrections proposées',
+      ],
+      illegal: 'Contraire à la loi',
+      missing: 'Manquant',
+      conform: 'Conforme',
+      inDoc: 'Dans le document',
+      proposedFix: 'CORRECTION PROPOSÉE',
+      accept: 'Accepter',
+      reject: 'Rejeter',
+      accepted: 'Correction acceptée',
+      rejected: 'Rejetée · clause conservée',
+      undo: 'Annuler',
+      conformListLabel: 'clauses conformes',
+      copyFixed: 'Copier le contrat corrigé',
+      copiedFixed: 'Contrat corrigé copié !',
+      noAcceptedYet: 'Contrat avec corrections proposées copié !',
+    },
+    draft: {
+      briefTitle: 'PARAMÈTRES DU BRIEF',
+      docType: 'Contrat de travail · CDI',
+      roleLabel: 'Poste',
+      cityLabel: 'Lieu de travail',
+      trialLabel: 'Essai (mois)',
+      hoursLabel: 'Heures / sem.',
+      salaryLabel: 'Salaire mensuel brut',
+      hint: 'Astuce : testez 9 mois d’essai ou 45 h/sem. pour voir l’alerte légale en direct.',
+      copyText: 'Copier le texte',
+      docTitle: 'Contrat de travail à durée indéterminée',
+      docSub: 'Brouillon généré · SARL Exemple Numérique',
+      freeClause: 'Clause libre',
+      warnTrial: 'Dépasse 6 mois',
+      warnHours: 'Au-delà de 40 h',
+      allOk: 'Toutes les obligations sont sourcées',
+      alertsCount: (n) => `${n} ${n > 1 ? 'alertes' : 'alerte'} : clause contraire à la loi`,
+      verifiedCount: (n) => `${n} citations vérifiées`,
+      defaultRole: 'Développeur web',
+      defaultCity: 'Oran',
+      defaultSalary: '85 000 DA',
+    },
+  },
+  ar: {
+    brand: 'سند',
+    appTitle: 'سند — مساعدكم القانوني للقانون الجزائري',
+    appDescription:
+      'يقرأ سند الجريدة الرسمية نيابةً عنكم، ويجيب باستشهادات مطابقة حرفيًا، ويدقّق عقودكم ويحرّر مسودّات مطابقة للقانون.',
+    nav: {
+      demander: 'اسأل',
+      verifier: 'تحقّق',
+      rediger: 'حرّر',
+    },
+    models: {
+      cloud: 'سحابي سريع',
+      cloudDesc: 'إجابات سريعة · نموذج سحابي',
+      local: 'محلي · Ollama',
+      localDesc: 'خصوصية عالية · تشغيل محلي',
+      apiLive: 'الخادم متصل',
+      apiDemo: 'وضع عرض الجريدة الرسمية',
+    },
+    home: {
+      welcomePrefix: 'مرحبًا بكم في ',
+      welcomeBrand: 'سند',
+      subtitleLine1: 'مساعدكم القانوني للقانون الجزائري.',
+      subtitleLine2:
+        'يقرأ سند الجريدة الرسمية نيابةً عنكم ويستشهد دائمًا بالمادة القانونية، مع رابط مباشر نحو صفحة ملف PDF الرسمي.',
+      cards: {
+        demander: {
+          title: 'اسأل',
+          desc: 'اطرح سؤالًا بالفرنسية أو العربية. يجيب سند في بضع جمل ويعرض المادة القانونية التي تثبت ذلك.',
+        },
+        verifier: {
+          title: 'تحقّق',
+          desc: 'أودِع عقدًا. يقارنه سند بندًا بندًا مع القانون الساري المفعول ويقترح عليك التصحيح المناسب.',
+        },
+        rediger: {
+          title: 'حرّر',
+          desc: 'املأ بضعة حقول فقط. يحرّر سند مسودّة عقد يكون فيها كلّ بند مدعومًا بنصّ قانوني رسمي.',
+        },
+      },
+    },
+    sidebar: {
+      tabs: {
+        demander: 'المسائل',
+        verifier: 'التدقيقات',
+        rediger: 'المحرّرات',
+      },
+      recentHeader: {
+        demander: 'المحادثات الأخيرة',
+        verifier: 'التدقيقات الأخيرة',
+        rediger: 'المسودّات الأخيرة',
+      },
+      newSession: 'جديد',
+      deleteSession: 'حذف',
+      userName: 'ابتسام',
+      corpusBadge: 'الجريدة الرسمية 2020 – نوفمبر 2026 · 1842 نصًا',
+      inspectJson: 'معاينة answers.json',
+    },
+    ask: {
+      placeholder: 'اطرح سؤالًا في القانون الجزائري…',
+      sendAria: 'إرسال السؤال',
+      attachTooltip: 'إيداع عقد للتدقيق (.pdf, .docx)',
+      thinking: 'جارٍ البحث في الجريدة الرسمية…',
+      waitSteps: [
+        'تحليل السؤال القانوني',
+        'البحث في 1842 نصًا من الجريدة الرسمية',
+        'التحقّق الحرفي من الاستشهادات',
+      ],
+      rephrase: 'إعادة صياغة السؤال',
+      coveredLabel: 'عرض المواضيع المشمولة',
+      coveredTopics:
+        'علاقات العمل · الفترة التجريبية · مدّة العمل والعطل · التجارة · الأسرة · الإجراءات المدنية · الصفقات العمومية (باستثناء الأصول الرقمية)',
+      suggestions: [
+        'كم عدد أيام العطلة السنوية؟',
+        'ما هي المدّة القانونية للعمل؟',
+        'هل يمكن فسخ العقد خلال الفترة التجريبية؟',
+      ],
+      emptyTitle: 'استشارة قانونية جديدة',
+      emptySub:
+        'اطرح سؤالك حول القانون الجزائري. كلّ إجابة مدعومة بمادة قانونية موثّقة من الجريدة الرسمية.',
+    },
+    proof: {
+      title: 'الدليل والمصدر الرسمي',
+      tabScan: 'صفحة الجريدة',
+      tabExcerpt: 'النصّ الحرفي',
+      editionLabel: 'الطبعة',
+      meta: {
+        text: 'النصّ',
+        art: 'المادة',
+        jo: 'الجريدة رقم',
+        date: 'تاريخ النشر',
+        page: 'الصفحة',
+      },
+      verifiedBadge: 'استشهاد مطابق حرفيًا',
+      viewJoPage: 'عرض صفحة الجريدة الرسمية',
+      copyRef: 'نسخ المرجع',
+      openPdf: 'فتح ملف PDF الرسمي',
+      closeModal: 'إغلاق',
+      joHeader: 'الجريدة الرسمية للجمهورية الجزائرية',
+      artShort: 'المادة',
+      artFull: 'المادة',
+      verifiedPagePrefix: 'المقطع مطابق حرفيًا لما ورد في ملف PDF الرسمي، الصفحة',
+      copied: 'تم النسخ إلى الحافظة',
+    },
+    check: {
+      title: 'تدقيق الوثيقة وفق القانون الساري',
+      fileMeta: '3 صفحات · 11 بندًا · حُلّل للتو',
+      uploadBtn: 'إيداع وثيقة',
+      agentTrace: 'مراحل عمل الوكيل',
+      rerun: 'إعادة التحليل',
+      agentSteps: [
+        'قراءة الوثيقة · استخراج 11 بندًا',
+        'نوع الوثيقة: عقد عمل لمدّة غير محدّدة',
+        'البحث في 1842 نصًا · اعتماد 6 مواد',
+        'مقارنة بندًا بندًا',
+        'اقتراح 3 تصحيحات',
+      ],
+      illegal: 'مخالف للقانون',
+      missing: 'ناقص',
+      conform: 'مطابق',
+      inDoc: 'في الوثيقة',
+      proposedFix: 'التصحيح المقترح',
+      accept: 'قبول',
+      reject: 'رفض',
+      accepted: 'تم قبول التصحيح',
+      rejected: 'مرفوض · أُبقي على البند',
+      undo: 'تراجع',
+      conformListLabel: 'بنود مطابقة',
+      copyFixed: 'نسخ العقد المصحّح',
+      copiedFixed: 'تم نسخ العقد المصحّح!',
+      noAcceptedYet: 'تم نسخ العقد بالتصحيحات المقترحة!',
+    },
+    draft: {
+      briefTitle: 'معطيات العقد',
+      docType: 'عقد عمل · مدّة غير محدّدة',
+      roleLabel: 'المنصب',
+      cityLabel: 'مكان العمل',
+      trialLabel: 'التجربة (أشهر)',
+      hoursLabel: 'ساعات / أسبوع',
+      salaryLabel: 'الأجر الشهري الإجمالي',
+      hint: 'تلميح: جرّب 9 أشهر تجربة أو 45 ساعة/أسبوع لرؤية التنبيه القانوني مباشرة.',
+      copyText: 'نسخ النصّ',
+      docTitle: 'عقد عمل لمدّة غير محدّدة',
+      docSub: 'مسودّة مُولَّدة · شركة «مثال الرقمية» ذ.م.م',
+      freeClause: 'بند حرّ',
+      warnTrial: 'يتجاوز 6 أشهر',
+      warnHours: 'يتجاوز 40 ساعة',
+      allOk: 'جميع الالتزامات موثّقة بمصادرها',
+      alertsCount: (n) => `${n} ${n > 1 ? 'تنبيهات' : 'تنبيه'} : بند مخالف للقانون`,
+      verifiedCount: (n) => `${n} استشهادات موثّقة`,
+      defaultRole: 'مطوّر ويب',
+      defaultCity: 'وهران',
+      defaultSalary: '85 000 دج',
+    },
+  },
+};
