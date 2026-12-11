@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { SanadTranslations } from '@/i18n/translations';
-import type { ActiveView, Language, ModelMode } from '@/types/sanad';
+import type { ActiveView, HealthResponse, Language, ModelMode } from '@/types/sanad';
 
 interface NavbarProps {
   t: SanadTranslations;
   lang: Language;
   activeView: ActiveView;
   modelMode: ModelMode;
-  apiOnline: boolean;
+  healthStats: HealthResponse | null;
   onSelectView: (view: ActiveView) => void;
   onChangeLang: (lang: Language) => void;
   onChangeModel: (mode: ModelMode) => void;
@@ -21,7 +21,7 @@ export function Navbar({
   lang,
   activeView,
   modelMode,
-  apiOnline,
+  healthStats,
   onSelectView,
   onChangeLang,
   onChangeModel,
@@ -47,6 +47,7 @@ export function Navbar({
   ];
 
   const isHome = activeView === 'home';
+  const apiOnline = Boolean(healthStats);
 
   return (
     <header className="sticky top-0 z-40 h-[80px] w-full bg-[#FCFDFB]/95 backdrop-blur-[6px] shadow-[0px_4px_20px_-2px_rgba(11,45,91,0.04)] shrink-0">
@@ -60,7 +61,15 @@ export function Navbar({
               className="lg:hidden p-2 rounded-full text-[#1E293B] hover:bg-[#F2F5EC] transition-colors cursor-pointer"
               aria-label="Toggle sidebar"
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
@@ -109,7 +118,6 @@ export function Navbar({
 
         {/* Right: Model Selector Dropdown + AR/FR Language Switcher */}
         <div className="flex items-center justify-end gap-3 sm:gap-5 lg:gap-[32px] min-w-[120px] lg:min-w-[340px]">
-          {/* Model Selector Dropdown */}
           <div className="relative hidden md:block" ref={dropdownRef}>
             <button
               type="button"
@@ -141,7 +149,7 @@ export function Navbar({
             {modelOpen && (
               <div
                 role="listbox"
-                className="absolute end-0 mt-2 w-[256px] bg-white rounded-2xl border border-[#E6E5DF] shadow-[0px_10px_30px_rgba(12,36,67,0.12)] p-2 z-50"
+                className="absolute end-0 mt-2 w-[272px] bg-white rounded-2xl border border-[#E6E5DF] shadow-[0px_10px_30px_rgba(12,36,67,0.12)] p-2 z-50"
               >
                 {(['cloud', 'local'] as const).map((mode) => {
                   const selected = modelMode === mode;
@@ -173,13 +181,22 @@ export function Navbar({
                     </button>
                   );
                 })}
-                <div className="mt-1.5 pt-2 px-3 pb-1 border-t border-[#EFECE6] flex items-center gap-2 text-[11px] font-ibm text-[#6E7469]">
-                  <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${
-                      apiOnline ? 'bg-[#2C5F14]' : 'bg-[#B8862D]'
-                    }`}
-                  />
-                  <span>{apiOnline ? t.models.apiLive : t.models.apiDemo}</span>
+                <div className="mt-1.5 pt-2 px-3 pb-1 border-t border-[#EFECE6] space-y-1">
+                  <div className="flex items-center gap-2 text-[11px] font-ibm text-[#1E293B]">
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        apiOnline ? 'bg-[#2C5F14]' : 'bg-[#B8862D]'
+                      }`}
+                    />
+                    <span className="font-medium">
+                      {apiOnline ? t.models.apiLive : t.models.apiDemo}
+                    </span>
+                  </div>
+                  {healthStats && (
+                    <div className="text-[11px] font-ibm text-[#6E7469] ps-4">
+                      {t.models.corpusLiveStats(healthStats.issues, healthStats.passages)}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

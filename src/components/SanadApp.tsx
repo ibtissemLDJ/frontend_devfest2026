@@ -13,19 +13,26 @@ import {
   ANSWERS_DB,
   buildSampleAnswersJson,
   DEFAULT_ASK_MESSAGES,
+  DEFAULT_CHECK_DOCUMENT,
   INITIAL_SESSIONS,
   routeQuestionLocal,
   SanadAPI,
+  SanadApiError,
   SOURCES,
 } from '@/services/sanadApi';
 import type {
   ActiveView,
+  ApiFinding,
   AskMessage,
+  AskResponse,
   ChatSession,
   DraftParams,
+  DraftResponse,
   FindingStatus,
+  HealthResponse,
   HistoryCategory,
   Language,
+  LiveProofItem,
   LocalizedText,
   ModelMode,
   SourceId,
@@ -35,25 +42,32 @@ export function SanadApp() {
   const [lang, setLang] = useState<Language>('fr');
   const [activeView, setActiveView] = useState<ActiveView>('home');
   const [modelMode, setModelMode] = useState<ModelMode>('cloud');
-  const [apiOnline, setApiOnline] = useState(false);
+  const [healthStats, setHealthStats] = useState<HealthResponse | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // Sessions & History
   const [sessions, setSessions] = useState<ChatSession[]>(INITIAL_SESSIONS);
   const [activeSessionId, setActiveSessionId] = useState<string>('ask-session-1');
 
-  // Proof Panel State
+  // Proof Panel State (local demo source OR live backend citation/finding)
   const [curSrc, setCurSrc] = useState<SourceId>('s18');
+  const [liveProof, setLiveProof] = useState<LiveProofItem | null>(null);
   const [proofOverlayOpen, setProofOverlayOpen] = useState(false);
   const [showJsonModal, setShowJsonModal] = useState(false);
 
   // Demander (Ask) State
   const [messages, setMessages] = useState<AskMessage[]>(DEFAULT_ASK_MESSAGES);
   const [inputTxt, setInputTxt] = useState('');
+  const [liveAskHistory, setLiveAskHistory] = useState<AskResponse[]>([]);
 
   // Verifier (Check) State
   const [fileName, setFileName] = useState('Contrat_travail_SARL_Exemple.pdf');
+  const [documentText, setDocumentText] = useState<string>(DEFAULT_CHECK_DOCUMENT.fr);
+  const [docEdited, setDocEdited] = useState(false);
   const [stepsDone, setStepsDone] = useState(5);
+  const [isCheckingLive, setIsCheckingLive] = useState(false);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  const [liveFindings, setLiveFindings] = useState<ApiFinding[] | null>(null);
   const [findingStatus, setFindingStatus] = useState<FindingStatus[]>([
     'pending',
     'pending',
@@ -62,15 +76,23 @@ export function SanadApp() {
 
   // Rediger (Draft) State — defaults to 9 trial months matching Figma Final UI
   const [draftParams, setDraftParams] = useState<DraftParams>({
+    docType: 'Contrat de travail à durée indéterminée (CDI)',
+    objet:
+      'Contrat de travail algérien précisant la période d’essai, la durée légale hebdomadaire, le congé annuel rémunéré et la protection des droits du salarié.',
     role: 'Développeur web',
     city: 'Oran',
     trialMonths: 9,
     weeklyHours: 40,
     salary: '85 000 DA',
   });
+  const [docTypeEdited, setDocTypeEdited] = useState(false);
+  const [objetEdited, setObjetEdited] = useState(false);
   const [roleEdited, setRoleEdited] = useState(false);
   const [cityEdited, setCityEdited] = useState(false);
   const [salaryEdited, setSalaryEdited] = useState(false);
+  const [isDraftingLive, setIsDraftingLive] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const [liveDraftResult, setLiveDraftResult] = useState<DraftResponse | null>(null);
 
   // Toast Notification
   const [toastMsg, setToastMsg] = useState('');
@@ -78,23 +100,27 @@ export function SanadApp() {
 
   const t = TRANSLATIONS[lang];
   const isRTL = lang === 'ar';
+  const apiOnline = Boolean(healthStats);
 
-  // Sync HTML lang, dir, and page title
+  // Sync HTML lang, dir, page title, and default check sample if unedited
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
     document.title = t.appTitle;
-  }, [lang, isRTL, t.appTitle]);
+    if (!docEdited) {
+      setDocumentText(DEFAULT_CHECK_DOCUMENT[lang]);
+    }
+  }, [lang, isRTL, t.appTitle, docEdited]);
 
-  // Check backend health once on mount
+  // Check backend health (`GET /api/health`) on mount
   useEffect(() => {
-    void SanadAPI.checkHealth().then(setApiOnline);
+    void SanadAPI.checkHealth().then(setHealthStats);
   }, []);
 
   const notify = (msg: string) => {
     setToastMsg(msg);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToastMsg(''), 2200);
+    toastTimer.current = window.setTimeout(() => setToastMsg(''), 2400);
   };
 
   const copyText = (text: string, feedback?: string) => {
@@ -129,7 +155,13 @@ export function SanadApp() {
 
   const handleOpenCitation = (srcId: SourceId) => {
     if (!SOURCES[srcId]) return;
+    setLiveProof(null);
     setCurSrc(srcId);
+    setProofOverlayOpen(true);
+  };
+
+  const handleOpenLiveProof = (proof: LiveProofItem) => {
+    setLiveProof(proof);
     setProofOverlayOpen(true);
   };
 
@@ -151,6 +183,12 @@ export function SanadApp() {
       setMessages(session.messages || []);
     } else if (session.category === 'verifier') {
       if (session.fileName) setFileName(session.fileName);
+      if (session.documentText) {
+        setDocumentText(session.documentText);
+        setDocEdited(true);
+      }
+      setLiveFindings(null);
+      setCheckError(null);
       setFindingStatus(['pending', 'pending', 'pending']);
       setStepsDone(5);
     } else if (session.category === 'rediger' && session.draftPreset) {
@@ -181,14 +219,16 @@ export function SanadApp() {
         category: 'verifier',
         title: { fr: 'Nouvel audit de contrat', ar: 'تدقيق عقد جديد' },
         timeAgo: { fr: 'À l’instant', ar: 'الآن' },
-        fileName: 'Nouveau_Contrat_CDI.pdf',
+        fileName: 'Nouveau_Contrat_CDI.txt',
       };
       setSessions((prev) => [newSession, ...prev]);
       setActiveSessionId(newId);
-      setFileName('Nouveau_Contrat_CDI.pdf');
+      setFileName('Nouveau_Contrat_CDI.txt');
+      setLiveFindings(null);
+      setCheckError(null);
       setFindingStatus(['pending', 'pending', 'pending']);
       setActiveView('verifier');
-      triggerRerun();
+      triggerDemoRerun();
     } else {
       const newSession: ChatSession = {
         id: newId,
@@ -205,16 +245,19 @@ export function SanadApp() {
       };
       setSessions((prev) => [newSession, ...prev]);
       setActiveSessionId(newId);
-      setDraftParams({
+      setDraftParams((prev) => ({
+        ...prev,
         role: t.draft.defaultRole,
         city: t.draft.defaultCity,
         trialMonths: 6,
         weeklyHours: 40,
         salary: t.draft.defaultSalary,
-      });
+      }));
       setRoleEdited(false);
       setCityEdited(false);
       setSalaryEdited(false);
+      setLiveDraftResult(null);
+      setDraftError(null);
       setActiveView('rediger');
     }
   };
@@ -251,6 +294,9 @@ export function SanadApp() {
     );
   };
 
+  // ============================================================================
+  // 1. POST /api/ask  (90s timeout, fallback to local JORADP demo if offline)
+  // ============================================================================
   const submitQuestion = async (rawTxt: string | null, pair: LocalizedText | null = null) => {
     const queryStr = pair ? pair[lang] : (rawTxt ?? '').trim();
     if (!queryStr) return;
@@ -266,27 +312,77 @@ export function SanadApp() {
     setMessages(appended);
     setInputTxt('');
 
-    if (apiOnline) {
-      try {
-        const res = await SanadAPI.ask(queryStr, modelMode, lang);
-        const resolved = appended.map((m) =>
-          m.id === wId
-            ? ({
-                id: `a-${Date.now()}`,
-                role: 'assistant',
-                livePayload: res,
-                originalQuestion: pair || queryStr,
-              } as AskMessage)
-            : m
-        );
-        setMessages(resolved);
-        syncCurrentMessagesToSession(resolved, queryStr);
-        return;
-      } catch {
-        // Transparent fallback to local JORADP engine
+    // Re-check health if not yet detected (in case backend was started after page load)
+    let online = apiOnline;
+    if (!online) {
+      const freshHealth = await SanadAPI.checkHealth();
+      if (freshHealth) {
+        setHealthStats(freshHealth);
+        online = true;
       }
     }
 
+    if (online) {
+      // Animate progress steps while awaiting LLM response (up to 90s)
+      let progressStep = 0;
+      const progressTimer = window.setInterval(() => {
+        progressStep = Math.min(progressStep + 1, 2);
+        setMessages((prev) =>
+          prev.map((m) => (m.id === wId ? { ...m, step: progressStep } : m))
+        );
+      }, 900);
+
+      try {
+        const res = await SanadAPI.ask(queryStr, lang);
+        window.clearInterval(progressTimer);
+
+        setLiveAskHistory((prev) => [...prev, res]);
+        if (!res.refused && res.citations.length > 0) {
+          setLiveProof({
+            article: res.citations[0].article,
+            citation: res.citations[0].text,
+            passageId: res.passages?.[0],
+            lang: res.lang === 'AR' ? 'ar' : 'fr',
+          });
+        }
+
+        setMessages((prev) => {
+          const resolved = prev.map((m) =>
+            m.id === wId
+              ? ({
+                  id: `a-${Date.now()}`,
+                  role: 'assistant',
+                  livePayload: res,
+                  originalQuestion: pair || queryStr,
+                } as AskMessage)
+              : m
+          );
+          syncCurrentMessagesToSession(resolved, queryStr);
+          return resolved;
+        });
+        return;
+      } catch (err) {
+        window.clearInterval(progressTimer);
+        if (err instanceof SanadApiError && err.status !== 0) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === wId
+                ? ({
+                    id: `err-${Date.now()}`,
+                    role: 'assistant',
+                    errorMessage: err.message,
+                  } as AskMessage)
+                : m
+            )
+          );
+          return;
+        }
+        // Network unreachable -> fall back transparently to local demo
+        setHealthStats(null);
+      }
+    }
+
+    // Local demo fallback when backend is offline
     let step = 0;
     const interval = window.setInterval(() => {
       step += 1;
@@ -296,7 +392,10 @@ export function SanadApp() {
         window.clearInterval(interval);
         const ansKey = routeQuestionLocal(queryStr);
         const firstCite = ANSWERS_DB[ansKey].citations[0];
-        if (firstCite) setCurSrc(firstCite);
+        if (firstCite) {
+          setLiveProof(null);
+          setCurSrc(firstCite);
+        }
 
         setMessages((prev) => {
           const finalMsgs = prev.map((m) =>
@@ -316,7 +415,10 @@ export function SanadApp() {
     }, 320);
   };
 
-  const triggerRerun = () => {
+  // ============================================================================
+  // 2. POST /api/check  (180s timeout, JSON { document })
+  // ============================================================================
+  const triggerDemoRerun = () => {
     setStepsDone(0);
     let s = 0;
     const iv = window.setInterval(() => {
@@ -326,10 +428,78 @@ export function SanadApp() {
     }, 300);
   };
 
-  const handleUploadDocument = (file: File, switchToCheck = false) => {
+  const runLiveCheck = async (docToCheck: string) => {
+    const cleanDoc = docToCheck.trim();
+    if (!cleanDoc) return;
+
+    let online = apiOnline;
+    if (!online) {
+      const freshHealth = await SanadAPI.checkHealth();
+      if (freshHealth) {
+        setHealthStats(freshHealth);
+        online = true;
+      }
+    }
+
+    if (!online) {
+      setLiveFindings(null);
+      setCheckError(null);
+      setFindingStatus(['pending', 'pending', 'pending']);
+      triggerDemoRerun();
+      return;
+    }
+
+    setIsCheckingLive(true);
+    setCheckError(null);
+    setStepsDone(1);
+
+    let s = 1;
+    const progressTimer = window.setInterval(() => {
+      s = Math.min(s + 1, 4);
+      setStepsDone(s);
+    }, 2500);
+
+    try {
+      const res = await SanadAPI.checkDocument(cleanDoc);
+      window.clearInterval(progressTimer);
+      setStepsDone(5);
+      setLiveFindings(res.findings);
+      setFindingStatus(res.findings.map(() => 'pending'));
+    } catch (err) {
+      window.clearInterval(progressTimer);
+      setStepsDone(5);
+      if (err instanceof SanadApiError && err.status !== 0) {
+        setCheckError(err.message);
+      } else {
+        setHealthStats(null);
+        setLiveFindings(null);
+        setFindingStatus(['pending', 'pending', 'pending']);
+      }
+    } finally {
+      setIsCheckingLive(false);
+    }
+  };
+
+  const handleUploadDocument = async (file: File, switchToCheck = false) => {
     setFileName(file.name);
-    setFindingStatus(['pending', 'pending', 'pending']);
     if (switchToCheck) setActiveView('verifier');
+
+    let extractedText = documentText;
+    try {
+      const rawText = await file.text();
+      // Only adopt extracted text if it looks like readable UTF-8 (e.g. .txt, .md, plain contract)
+      const nonPrintableRatio =
+        (rawText.match(/[\u0000-\u0008\u000E-\u001F\uFFFD]/g) || []).length /
+        Math.max(1, rawText.length);
+      if (rawText.trim().length > 20 && nonPrintableRatio < 0.05) {
+        extractedText = rawText;
+        setDocumentText(rawText);
+        setDocEdited(true);
+      }
+    } catch {
+      // Keep current contract text if binary read fails
+    }
+
     const newId = `check-${Date.now()}`;
     setSessions((prev) => [
       {
@@ -338,23 +508,64 @@ export function SanadApp() {
         title: { fr: file.name, ar: file.name },
         timeAgo: { fr: 'À l’instant', ar: 'الآن' },
         fileName: file.name,
+        documentText: extractedText,
       },
       ...prev,
     ]);
     setActiveSessionId(newId);
-    triggerRerun();
 
-    if (apiOnline) {
-      void SanadAPI.checkDocument(file, modelMode, lang).catch(() => {
-        // Fallback silently to local audit trace
-      });
+    void runLiveCheck(extractedText);
+  };
+
+  // ============================================================================
+  // 3. POST /api/draft  (180s timeout, JSON { type, objet })
+  // ============================================================================
+  const handleGenerateLiveDraft = async (type: string, objet: string) => {
+    let online = apiOnline;
+    if (!online) {
+      const freshHealth = await SanadAPI.checkHealth();
+      if (freshHealth) {
+        setHealthStats(freshHealth);
+        online = true;
+      }
+    }
+
+    if (!online) {
+      setDraftError(t.models.apiDemo + ' — ' + t.draft.apiErrorText);
+      return;
+    }
+
+    setIsDraftingLive(true);
+    setDraftError(null);
+    try {
+      const res = await SanadAPI.draftDocument(type, objet);
+      setLiveDraftResult(res);
+      if (!res.refused && res.citations.length > 0) {
+        setLiveProof({
+          article: res.citations[0].article,
+          citation: res.citations[0].text,
+          lang,
+        });
+      }
+    } catch (err) {
+      if (err instanceof SanadApiError && err.status === 501) {
+        setDraftError(t.draft.unavailable501);
+      } else {
+        setDraftError(
+          err instanceof Error ? `${t.draft.apiErrorText} (${err.message})` : t.draft.apiErrorText
+        );
+      }
+    } finally {
+      setIsDraftingLive(false);
     }
   };
 
   const handleChangeDraftParams = (
     next: Partial<DraftParams>,
-    editedField?: 'role' | 'city' | 'salary'
+    editedField?: 'docType' | 'objet' | 'role' | 'city' | 'salary'
   ) => {
+    if (editedField === 'docType') setDocTypeEdited(true);
+    if (editedField === 'objet') setObjetEdited(true);
     if (editedField === 'role') setRoleEdited(true);
     if (editedField === 'city') setCityEdited(true);
     if (editedField === 'salary') setSalaryEdited(true);
@@ -374,7 +585,7 @@ export function SanadApp() {
         lang={lang}
         activeView={activeView}
         modelMode={modelMode}
-        apiOnline={apiOnline}
+        healthStats={healthStats}
         onSelectView={handleSelectView}
         onChangeLang={setLang}
         onChangeModel={setModelMode}
@@ -387,14 +598,13 @@ export function SanadApp() {
         <HomeView t={t} onSelectView={handleSelectView} />
       ) : (
         <div className="flex-1 flex w-full max-w-[1440px] mx-auto relative">
-          {/* Left History Sidebar */}
           <HistorySidebar
             t={t}
             lang={lang}
             activeCategory={currentHistoryCategory}
             sessions={sessions}
             activeSessionId={activeSessionId}
-            apiOnline={apiOnline}
+            healthStats={healthStats}
             onSelectCategory={handleSelectCategory}
             onSelectSession={handleSelectSession}
             onCreateNewSession={handleCreateNewSession}
@@ -404,7 +614,6 @@ export function SanadApp() {
             onCloseMobile={() => setMobileSidebarOpen(false)}
           />
 
-          {/* Active Workspace View */}
           {activeView === 'demander' && (
             <DemanderView
               t={t}
@@ -412,10 +621,12 @@ export function SanadApp() {
               messages={messages}
               inputTxt={inputTxt}
               curSrc={curSrc}
+              activeLiveProof={liveProof}
               onChangeInput={setInputTxt}
               onSubmitQuestion={(raw, pair) => void submitQuestion(raw, pair)}
-              onUploadFileToCheck={(file) => handleUploadDocument(file, true)}
+              onUploadFileToCheck={(file) => void handleUploadDocument(file, true)}
               onOpenCitation={handleOpenCitation}
+              onOpenLiveProof={handleOpenLiveProof}
             />
           )}
 
@@ -424,16 +635,27 @@ export function SanadApp() {
               t={t}
               lang={lang}
               fileName={fileName}
+              documentText={documentText}
               stepsDone={stepsDone}
+              isCheckingLive={isCheckingLive}
+              checkError={checkError}
+              liveFindings={liveFindings}
               findingStatus={findingStatus}
               curSrc={curSrc}
+              activeLiveProof={liveProof}
               proofOpen={proofOverlayOpen}
+              onChangeDocumentText={(txt) => {
+                setDocEdited(true);
+                setDocumentText(txt);
+              }}
+              onRunAudit={(txt) => void runLiveCheck(txt ?? documentText)}
               onSetFindingStatus={(idx, status) =>
                 setFindingStatus((prev) => prev.map((v, i) => (i === idx ? status : v)))
               }
-              onUploadDocument={(file) => handleUploadDocument(file, false)}
-              onRerun={triggerRerun}
+              onUploadDocument={(file) => void handleUploadDocument(file, false)}
+              onRerun={() => void runLiveCheck(documentText)}
               onOpenCitation={handleOpenCitation}
+              onOpenLiveProof={handleOpenLiveProof}
               onCopy={copyText}
             />
           )}
@@ -443,20 +665,28 @@ export function SanadApp() {
               t={t}
               lang={lang}
               params={draftParams}
+              docTypeEdited={docTypeEdited}
+              objetEdited={objetEdited}
               roleEdited={roleEdited}
               cityEdited={cityEdited}
               salaryEdited={salaryEdited}
+              isDraftingLive={isDraftingLive}
+              draftError={draftError}
+              liveDraftResult={liveDraftResult}
               curSrc={curSrc}
+              activeLiveProof={liveProof}
               proofOpen={proofOverlayOpen}
               onChangeParams={handleChangeDraftParams}
+              onGenerateLiveDraft={(type, objet) => void handleGenerateLiveDraft(type, objet)}
               onOpenCitation={handleOpenCitation}
+              onOpenLiveProof={handleOpenLiveProof}
               onCopy={copyText}
             />
           )}
 
-          {/* Right Official Proof Panel (docked on Demander desktop, slide-over on others/mobile) */}
           <ProofPanel
             sourceId={curSrc}
+            liveProof={liveProof}
             lang={lang}
             docked={activeView === 'demander'}
             isOpen={proofOverlayOpen}
@@ -464,12 +694,11 @@ export function SanadApp() {
             onCopy={copyText}
             showJsonModal={showJsonModal}
             onCloseJsonModal={() => setShowJsonModal(false)}
-            sampleJson={buildSampleAnswersJson(lang)}
+            sampleJson={buildSampleAnswersJson(lang, liveAskHistory)}
           />
         </div>
       )}
 
-      {/* Toast Feedback */}
       {toastMsg && (
         <div
           role="status"

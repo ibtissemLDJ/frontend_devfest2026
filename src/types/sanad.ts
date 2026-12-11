@@ -1,5 +1,7 @@
 export type Language = 'fr' | 'ar';
 
+export type ApiLang = 'FR' | 'AR';
+
 export type ActiveView = 'home' | 'demander' | 'verifier' | 'rediger';
 
 export type HistoryCategory = 'demander' | 'verifier' | 'rediger';
@@ -20,6 +22,70 @@ export type SourceId = 's18' | 's19' | 'd5' | 's22' | 's39' | 's61';
 
 export type AnswerKey = 'essai' | 'conge' | 'heures' | 'salaire' | 'licenciement' | 'no';
 
+// ============================================================================
+// EXACT BACKEND API HANDOFF TYPES (FastAPI: http://localhost:8000)
+// ============================================================================
+
+export interface HealthResponse {
+  issues: number;
+  passages: number;
+  fts: number;
+}
+
+export interface ApiCitation {
+  /** Exact article excerpt from the Official Journal */
+  text: string;
+  /** Reference label, e.g. "Décret exécutif n° 20-60, Art. 27" */
+  article: string;
+}
+
+export interface AskResponse {
+  id: string; // always "api"
+  question: string;
+  lang: ApiLang;
+  answer: string; // "" when refused
+  refused: boolean; // true => no answer, citations empty
+  citations: ApiCitation[];
+  passages: string[];
+}
+
+export interface ApiFinding {
+  type: 'manquant' | 'contraire';
+  clause: string; // the document clause (doc title for manquant)
+  article: string; // e.g. "Décret exécutif n° 20-60, Art. 27"
+  citation: string; // exact article text
+  passage_id: string;
+  page: number;
+  url: string; // joradp PDF #page=N
+  explanation: string;
+  fix: string;
+  requirement?: string; // only for "manquant"
+}
+
+export interface CheckResponse {
+  findings: ApiFinding[];
+}
+
+export interface DraftResponse {
+  markdown: string; // "" when refused
+  refused: boolean;
+  citations: ApiCitation[];
+}
+
+/** Dynamic proof item constructed from a live backend citation or finding */
+export interface LiveProofItem {
+  article: string;
+  citation: string;
+  passageId?: string;
+  page?: number;
+  url?: string;
+  lang?: Language;
+}
+
+// ============================================================================
+// LOCAL DEMO & UI STATE TYPES
+// ============================================================================
+
 export interface LawDefinition {
   name: LocalizedText;
   short: LocalizedText;
@@ -34,7 +100,6 @@ export interface SourcePassage {
   law: LawId;
   art: number;
   pg: Record<Language, number>;
-  /** Visual highlight coordinates (%) on the JO page facsimile */
   highlightBox: {
     top: string;
     left: string;
@@ -45,13 +110,6 @@ export interface SourcePassage {
   t: Record<Language, [string, string, string]>;
 }
 
-export interface AnswerCitationRef {
-  text: string;
-  article: string;
-  source_id?: SourceId;
-  passage_id?: string;
-}
-
 export interface DemoAnswerEntry {
   k: ConfidenceKind;
   bars: 0 | 1 | 2 | 3;
@@ -59,16 +117,6 @@ export interface DemoAnswerEntry {
   det: LocalizedText;
   text: LocalizedText;
   citations: SourceId[];
-}
-
-export interface LiveAskResponse {
-  id?: string;
-  answer: string;
-  refused?: boolean;
-  confidence?: ConfidenceKind;
-  confidence_detail?: string;
-  citations?: AnswerCitationRef[];
-  passages?: string[];
 }
 
 export interface AuditFindingItem {
@@ -82,15 +130,9 @@ export interface AuditFindingItem {
   fix: LocalizedText;
 }
 
-export interface LiveCheckResponse {
-  file_name?: string;
-  file_meta?: string;
-  findings?: AuditFindingItem[];
-  conform_clauses?: string[];
-  agent_steps?: string[];
-}
-
 export interface DraftParams {
+  docType: string;
+  objet: string;
   role: string;
   city: string;
   trialMonths: number;
@@ -112,16 +154,13 @@ export interface DraftArticle {
   badges: DraftArticleBadge[];
 }
 
-export interface LiveDraftResponse {
-  title?: string;
-  subtitle?: string;
-}
-
 export interface AnswerJsonItem {
   id: string;
+  question?: string;
+  lang?: ApiLang;
   answer: string;
   refused: boolean;
-  citations: AnswerCitationRef[];
+  citations: ApiCitation[];
   passages: string[];
 }
 
@@ -141,7 +180,8 @@ export type AskMessage =
       role: 'assistant';
       answerKey?: AnswerKey;
       originalQuestion?: string | LocalizedText;
-      livePayload?: LiveAskResponse;
+      livePayload?: AskResponse;
+      errorMessage?: string;
     };
 
 export interface ChatSession {
@@ -151,5 +191,6 @@ export interface ChatSession {
   timeAgo: LocalizedText;
   messages?: AskMessage[];
   fileName?: string;
+  documentText?: string;
   draftPreset?: Partial<DraftParams>;
 }

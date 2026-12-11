@@ -3,8 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { CitationPill } from '@/components/CitationPill';
 import type { SanadTranslations } from '@/i18n/translations';
-import { ANSWERS_DB, formatSourceRef, SOURCES } from '@/services/sanadApi';
-import type { AskMessage, Language, LocalizedText, SourceId } from '@/types/sanad';
+import { ANSWERS_DB, formatSourceRef } from '@/services/sanadApi';
+import type { AskMessage, Language, LiveProofItem, LocalizedText, SourceId } from '@/types/sanad';
 
 interface DemanderViewProps {
   t: SanadTranslations;
@@ -12,10 +12,12 @@ interface DemanderViewProps {
   messages: AskMessage[];
   inputTxt: string;
   curSrc: SourceId;
+  activeLiveProof: LiveProofItem | null;
   onChangeInput: (val: string) => void;
   onSubmitQuestion: (rawTxt: string | null, pair?: LocalizedText | null) => void;
   onUploadFileToCheck: (file: File) => void;
   onOpenCitation: (srcId: SourceId) => void;
+  onOpenLiveProof: (proof: LiveProofItem) => void;
 }
 
 const SUGGESTION_PAIRS: LocalizedText[] = [
@@ -39,10 +41,12 @@ export function DemanderView({
   messages,
   inputTxt,
   curSrc,
+  activeLiveProof,
   onChangeInput,
   onSubmitQuestion,
   onUploadFileToCheck,
   onOpenCitation,
+  onOpenLiveProof,
 }: DemanderViewProps) {
   const endRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -114,58 +118,101 @@ export function DemanderView({
                 );
               }
 
-              // Live FastAPI response
+              // Error banner from live API
+              if (m.errorMessage) {
+                return (
+                  <div
+                    key={m.id}
+                    className="bg-[#FBECEE] border border-[#F1C4CB] rounded-xl px-4 py-3 text-[13.5px] font-ibm text-[#9E1C2E]"
+                  >
+                    <strong>{t.ask.apiErrorPrefix} : </strong>
+                    <span>{m.errorMessage}</span>
+                  </div>
+                );
+              }
+
+              // Live FastAPI /api/ask Response
               if (m.livePayload) {
+                const payload = m.livePayload;
+                const respLang: Language = payload.lang === 'AR' ? 'ar' : 'fr';
+                const isRefused = payload.refused || !payload.answer.trim();
+
                 return (
                   <div key={m.id} className="flex flex-col gap-[12px] items-start w-full">
-                    {m.livePayload.confidence_detail && (
-                      <p className="font-ibm text-[12px] leading-[16px] text-[#7A8174]">
-                        {m.livePayload.confidence_detail}
-                      </p>
-                    )}
+                    <p className="font-ibm font-normal text-[12px] leading-[16px] text-[#7A8174]">
+                      {isRefused
+                        ? t.ask.liveRefusedMeta
+                        : t.ask.liveVerifiedMeta(payload.citations.length)}
+                    </p>
+
                     <p
                       className={`font-ibm text-[15.5px] leading-[25px] whitespace-pre-wrap ${
-                        m.livePayload.refused ? 'text-[#5C6357]' : 'text-[#1C211B]'
+                        isRefused ? 'text-[#5C6357]' : 'text-[#1C211B]'
                       }`}
                     >
-                      {m.livePayload.answer}
+                      {isRefused ? t.ask.liveRefusedText : payload.answer}
                     </p>
-                    {m.livePayload.citations && m.livePayload.citations.length > 0 && (
+
+                    {!isRefused && payload.citations.length > 0 && (
                       <div className="flex flex-wrap gap-[6px] items-center">
-                        {m.livePayload.citations.map((cite, idx) => {
-                          const matchedSource =
-                            cite.source_id ||
-                            (Object.values(SOURCES).find((s) => s.passageId === cite.passage_id)
-                              ?.id as SourceId | undefined);
+                        {payload.citations.map((cite, idx) => {
+                          const passageId = payload.passages?.[idx];
+                          const isSelected = Boolean(
+                            activeLiveProof &&
+                              activeLiveProof.article === cite.article &&
+                              activeLiveProof.citation === cite.text
+                          );
                           return (
                             <CitationPill
-                              key={idx}
-                              label={`${cite.text} · ${cite.article}`}
-                              active={Boolean(matchedSource && curSrc === matchedSource)}
-                              onClick={() => {
-                                if (matchedSource) onOpenCitation(matchedSource);
-                              }}
+                              key={`${cite.article}-${idx}`}
+                              label={cite.article}
+                              active={isSelected}
+                              onClick={() =>
+                                onOpenLiveProof({
+                                  article: cite.article,
+                                  citation: cite.text,
+                                  passageId,
+                                  lang: respLang,
+                                })
+                              }
                             />
                           );
                         })}
+                      </div>
+                    )}
+
+                    {isRefused && (
+                      <div className="flex flex-col items-start gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const qText =
+                              typeof m.originalQuestion === 'object'
+                                ? m.originalQuestion[lang]
+                                : m.originalQuestion || payload.question || '';
+                            onChangeInput(qText);
+                            inputRef.current?.focus();
+                          }}
+                          className="bg-white border border-[#DCDAD2] hover:border-[#2C5F14] rounded-full px-[12px] py-[5px] font-ibm text-[12px] leading-[16px] text-[#333A31] transition-colors cursor-pointer"
+                        >
+                          {t.ask.rephrase}
+                        </button>
                       </div>
                     )}
                   </div>
                 );
               }
 
-              // Local JORADP Engine Answer
+              // Local JORADP Demo Engine Answer
               if (!m.answerKey) return null;
               const entry = ANSWERS_DB[m.answerKey];
 
               return (
                 <div key={m.id} className="flex flex-col gap-[12px] items-start w-full">
-                  {/* Confidence Meta */}
                   <p className="font-ibm font-normal text-[12px] leading-[16px] text-[#7A8174]">
                     {entry.det[lang]}
                   </p>
 
-                  {/* Answer Body */}
                   <p
                     className={`font-ibm font-normal text-[15.5px] leading-[25px] ${
                       entry.refused ? 'text-[#5C6357]' : 'text-[#1C211B]'
@@ -174,21 +221,19 @@ export function DemanderView({
                     {entry.text[lang]}
                   </p>
 
-                  {/* Citations Row */}
                   {entry.citations.length > 0 && (
                     <div className="flex flex-wrap gap-[6px] items-center">
                       {entry.citations.map((srcId) => (
                         <CitationPill
                           key={srcId}
                           label={formatSourceRef(srcId, lang)}
-                          active={curSrc === srcId}
+                          active={!activeLiveProof && curSrc === srcId}
                           onClick={() => onOpenCitation(srcId)}
                         />
                       ))}
                     </div>
                   )}
 
-                  {/* Abstention Actions */}
                   {entry.refused && (
                     <div className="flex flex-col items-start gap-2 pt-0.5">
                       <button
@@ -227,7 +272,6 @@ export function DemanderView({
       {/* Floating Input Dock */}
       <div className="sticky bottom-0 z-20 bg-gradient-to-t from-white via-white/95 to-transparent pt-4 pb-6 px-4 sm:px-[45px]">
         <div className="max-w-[672px] mx-auto w-full flex flex-col gap-[10px]">
-          {/* Suggestions Row */}
           <div className="flex items-center gap-[6px] overflow-x-auto pb-0.5">
             {t.ask.suggestions.map((sug, idx) => (
               <button
@@ -241,7 +285,6 @@ export function DemanderView({
             ))}
           </div>
 
-          {/* Chat Input Bar */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -263,7 +306,7 @@ export function DemanderView({
                 />
                 <input
                   type="file"
-                  accept=".pdf,.docx,.txt"
+                  accept=".txt,.md,.pdf,.docx"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];

@@ -2,18 +2,18 @@ import { TRANSLATIONS } from '@/i18n/translations';
 import type {
   AnswerJsonItem,
   AnswerKey,
+  ApiLang,
   AskMessage,
+  AskResponse,
   AuditFindingItem,
   ChatSession,
+  CheckResponse,
   DemoAnswerEntry,
-  DraftParams,
+  DraftResponse,
+  HealthResponse,
   Language,
   LawDefinition,
   LawId,
-  LiveAskResponse,
-  LiveCheckResponse,
-  LiveDraftResponse,
-  ModelMode,
   SourceId,
   SourcePassage,
 } from '@/types/sanad';
@@ -21,8 +21,165 @@ import type {
 export const API_BASE_URL: string =
   (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/+$/, '') || 'http://localhost:8000';
 
+export class SanadApiError extends Error {
+  status: number;
+  isTimeout: boolean;
+
+  constructor(message: string, status = 0, isTimeout = false) {
+    super(message);
+    this.name = 'SanadApiError';
+    this.status = status;
+    this.isTimeout = isTimeout;
+  }
+}
+
+async function fetchJsonWithTimeout<T>(
+  url: string,
+  options: RequestInit,
+  timeoutMs: number
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}`;
+      try {
+        const errBody = (await res.json()) as { detail?: string };
+        if (errBody?.detail) detail = `${detail}: ${errBody.detail}`;
+      } catch {
+        // ignore non-JSON error body
+      }
+      throw new SanadApiError(detail, res.status, false);
+    }
+
+    return (await res.json()) as T;
+  } catch (err) {
+    if (err instanceof SanadApiError) throw err;
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new SanadApiError('Request timed out', 408, true);
+    }
+    throw new SanadApiError(
+      err instanceof Error ? err.message : 'Network error',
+      0,
+      false
+    );
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 // ============================================================================
-// ALGERIAN LEGAL CORPUS (JORADP)
+// REAL FASTAPI CLIENT (MATCHING ALGERIAN LEGAL WORKBENCH HANDOFF)
+// - GET  /api/health  -> { issues, passages, fts }
+// - POST /api/ask     -> { question, lang?: "FR" | "AR" }  (90s timeout)
+// - POST /api/check   -> { document }                      (180s timeout)
+// - POST /api/draft   -> { type, objet }                   (180s timeout)
+// ============================================================================
+
+export const SanadAPI = {
+  async checkHealth(): Promise<HealthResponse | null> {
+    try {
+      return await fetchJsonWithTimeout<HealthResponse>(
+        `${API_BASE_URL}/api/health`,
+        {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+        },
+        3000
+      );
+    } catch {
+      return null;
+    }
+  },
+
+  async ask(question: string, lang?: Language): Promise<AskResponse> {
+    const apiLang: ApiLang | undefined = lang ? (lang.toUpperCase() as ApiLang) : undefined;
+    return fetchJsonWithTimeout<AskResponse>(
+      `${API_BASE_URL}/api/ask`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(apiLang ? { question, lang: apiLang } : { question }),
+      },
+      90_000
+    );
+  },
+
+  async checkDocument(documentText: string): Promise<CheckResponse> {
+    return fetchJsonWithTimeout<CheckResponse>(
+      `${API_BASE_URL}/api/check`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ document: documentText }),
+      },
+      180_000
+    );
+  },
+
+  async draftDocument(type: string, objet: string): Promise<DraftResponse> {
+    return fetchJsonWithTimeout<DraftResponse>(
+      `${API_BASE_URL}/api/draft`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ type, objet }),
+      },
+      180_000
+    );
+  },
+};
+
+// ============================================================================
+// SAMPLE CONTRACT TEXT (FOR 1-CLICK DEMO & LIVE /api/check TESTING)
+// ============================================================================
+
+export const DEFAULT_CHECK_DOCUMENT: Record<Language, string> = {
+  fr: `CONTRAT DE TRAVAIL À DURÉE INDÉTERMINÉE — SARL Exemple Numérique
+
+Article 1 — Parties.
+Entre l'employeur SARL Exemple Numérique et le salarié recruté en qualité de Développeur web à Oran.
+
+Article 4 — Période d'essai.
+Le salarié est soumis à une période d'essai de neuf (9) mois.
+
+Article 5 — Durée du travail.
+La durée hebdomadaire de travail est fixée à quarante (40) heures réparties sur cinq (5) jours ouvrables.
+
+Article 9 — Renonciation.
+Le salarié renonce à toute indemnité en cas de rupture du contrat, quelle qu'en soit la cause.`,
+  ar: `عقد عمل لمدّة غير محدّدة — شركة مثال الرقمية ذ.م.م
+
+المادة 1 — الأطراف.
+بين المستخدم شركة مثال الرقمية والعامل الموظّف بصفة مطوّر ويب في وهران.
+
+المادة 4 — الفترة التجريبية.
+يخضع العامل لفترة تجريبية مدّتها تسعة (9) أشهر.
+
+المادة 5 — مدّة العمل.
+تُحدَّد المدّة الأسبوعية للعمل بأربعين (40) ساعة موزّعة على خمسة (5) أيام عمل.
+
+المادة 9 — التنازل.
+يتنازل العامل عن أيّ تعويض في حال فسخ العقد مهما كان سببه.`,
+};
+
+// ============================================================================
+// ALGERIAN LEGAL CORPUS (LOCAL FALLBACK DEMO DATA WHEN BACKEND IS OFFLINE)
 // ============================================================================
 
 export const LAWS: Record<LawId, LawDefinition> = {
@@ -201,7 +358,7 @@ export const ANSWERS_DB: Record<AnswerKey, DemoAnswerEntry> = {
     bars: 2,
     refused: false,
     det: {
-      fr: "1 article concordant · citation vérifiée mot pour mot",
+      fr: '1 article concordant · citation vérifiée mot pour mot',
       ar: 'مادة واحدة متطابقة · استشهاد مطابق حرفيًا',
     },
     text: {
@@ -351,10 +508,6 @@ export const CONFORM_CLAUSES: Record<Language, string[]> = {
   ],
 };
 
-// ============================================================================
-// INITIAL CONVERSATIONS & SIDEBAR HISTORY SESSIONS (BILINGUAL)
-// ============================================================================
-
 export const DEFAULT_ASK_MESSAGES: AskMessage[] = [
   {
     id: 'init-u1',
@@ -385,7 +538,6 @@ export const DEFAULT_ASK_MESSAGES: AskMessage[] = [
 ];
 
 export const INITIAL_SESSIONS: ChatSession[] = [
-  // Demander sessions
   {
     id: 'ask-session-1',
     category: 'demander',
@@ -476,8 +628,6 @@ export const INITIAL_SESSIONS: ChatSession[] = [
       { id: 's5-a1', role: 'assistant', answerKey: 'salaire' },
     ],
   },
-
-  // Verifier sessions
   {
     id: 'check-session-1',
     category: 'verifier',
@@ -508,8 +658,6 @@ export const INITIAL_SESSIONS: ChatSession[] = [
     timeAgo: { fr: 'Hier', ar: 'أمس' },
     fileName: 'Contrat_CDD_Commercial_Oran.docx',
   },
-
-  // Rediger sessions
   {
     id: 'draft-session-1',
     category: 'rediger',
@@ -560,10 +708,6 @@ export const INITIAL_SESSIONS: ChatSession[] = [
   },
 ];
 
-// ============================================================================
-// FORMATTING & LOCAL ROUTING UTILITIES
-// ============================================================================
-
 export function formatSourceRef(srcId: SourceId, lang: Language): string {
   const s = SOURCES[srcId];
   return `${LAWS[s.law].short[lang]} · ${TRANSLATIONS[lang].proof.artShort} ${s.art}`;
@@ -588,78 +732,44 @@ export function routeQuestionLocal(question: string): AnswerKey {
   return 'no';
 }
 
-export function buildSampleAnswersJson(lang: Language): AnswerJsonItem[] {
+export function buildSampleAnswersJson(
+  lang: Language,
+  liveHistory?: AskResponse[]
+): AnswerJsonItem[] {
+  if (liveHistory && liveHistory.length > 0) {
+    return liveHistory.map((item, idx) => ({
+      id: `q${String(idx + 1).padStart(2, '0')}`,
+      question: item.question,
+      lang: item.lang,
+      answer: item.answer,
+      refused: item.refused,
+      citations: item.citations,
+      passages: item.passages,
+    }));
+  }
+
   const t = TRANSLATIONS[lang];
   return [
     {
       id: 'q01',
+      lang: lang.toUpperCase() as ApiLang,
       answer: ANSWERS_DB.essai.text[lang],
       refused: false,
       citations: [
-        { text: LAWS.L1.short[lang], article: `${t.proof.artFull} 18`, source_id: 's18' },
-        { text: LAWS.D1.short[lang], article: `${t.proof.artFull} 5`, source_id: 'd5' },
-        { text: LAWS.L1.short[lang], article: `${t.proof.artFull} 19`, source_id: 's19' },
+        {
+          text: SOURCES.s18.t[lang].join(''),
+          article: `${LAWS.L1.short[lang]}, ${t.proof.artFull} 18`,
+        },
+        {
+          text: SOURCES.d5.t[lang].join(''),
+          article: `${LAWS.D1.short[lang]}, ${t.proof.artFull} 5`,
+        },
+        {
+          text: SOURCES.s19.t[lang].join(''),
+          article: `${LAWS.L1.short[lang]}, ${t.proof.artFull} 19`,
+        },
       ],
       passages: [SOURCES.s18.passageId, SOURCES.d5.passageId, SOURCES.s19.passageId],
     },
   ];
 }
-
-// ============================================================================
-// TYPED FASTAPI CLIENT (WITH TRANSPARENT LOCAL FALLBACK)
-// ============================================================================
-
-export const SanadAPI = {
-  async checkHealth(): Promise<boolean> {
-    try {
-      const controller = new AbortController();
-      const id = window.setTimeout(() => controller.abort(), 1200);
-      const res = await fetch(`${API_BASE_URL}/health`, { signal: controller.signal });
-      window.clearTimeout(id);
-      return res.ok;
-    } catch {
-      return false;
-    }
-  },
-
-  async ask(question: string, modelMode: ModelMode, lang: Language): Promise<LiveAskResponse> {
-    const res = await fetch(`${API_BASE_URL}/api/ask`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, model_mode: modelMode, lang }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return (await res.json()) as LiveAskResponse;
-  },
-
-  async checkDocument(
-    file: File,
-    modelMode: ModelMode,
-    lang: Language
-  ): Promise<LiveCheckResponse> {
-    const form = new FormData();
-    form.append('file', file);
-    form.append('model_mode', modelMode);
-    form.append('lang', lang);
-    const res = await fetch(`${API_BASE_URL}/api/check`, {
-      method: 'POST',
-      body: form,
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return (await res.json()) as LiveCheckResponse;
-  },
-
-  async draftDocument(
-    params: DraftParams,
-    modelMode: ModelMode,
-    lang: Language
-  ): Promise<LiveDraftResponse> {
-    const res = await fetch(`${API_BASE_URL}/api/draft`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ params, model_mode: modelMode, lang }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return (await res.json()) as LiveDraftResponse;
-  },
-};

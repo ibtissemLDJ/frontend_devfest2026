@@ -1,21 +1,39 @@
-# Sanad (سند) — Algerian Legal AI Assistant Frontend
+# Sanad (سند) — Integrated Frontend + FastAPI Backend
 
-Next.js (App Router + TypeScript + Tailwind CSS) frontend for **Sanad**, an Algerian legal assistant built from the Figma *Final UI* design with full **French (LTR)** and **Arabic (RTL)** support.
+Full-stack integration of **Sanad**, an Algerian legal AI workbench built with **Next.js (App Router + TypeScript + Tailwind CSS)** and the **FastAPI Algerian Legal Workbench** backend (`backend/`), featuring full **French (LTR)** and **Arabic (RTL)** support.
 
-## Features
+## Architecture
 
-- **Home (Accueil / الرئيسية)**: Interactive hero with the 3D Sanad legal assistant illustration and three mode cards (*Demandez / اسأل*, *Vérifiez / تحقّق*, *Rédigez / حرّر*) with green hover transitions.
-- **Demander (اسأل)**: Legal Q&A chat grounded in the Algerian Official Journal (*JORADP*), with clickable verified citation pills, abstention & rephrase handling, quick suggestion pills, file attachment shortcut, and a docked **Official Proof Panel** (JO scan preview + verbatim bilingual excerpt + modal viewer).
-- **Vérifier (تحقّق)**: Contract compliance auditing against active Algerian law with animated agent trace steps, live compliance counters (*Contraire à la loi / Manquant / Conforme*), per-finding Accept/Reject/Undo actions, document upload (`.pdf`, `.docx`, `.txt`), compliant clauses list, and one-click copy of the corrected contract.
-- **Rédiger (حرّر)**: Real-time CDI employment contract drafting with live legal validation alerts (e.g., probation period > 6 months or weekly hours > 40 h), inline verified citation badges, and one-click draft copy.
-- **Bilingual FR / AR + Full RTL**: Instant language switcher in the sticky navbar switching all UI strings, legal articles, history sessions, and layout direction (`ltr` / `rtl`).
-- **Model Selector & Backend Integration**: Switch between *Cloud rapide* and *Local · Ollama*, with automatic FastAPI integration (`NEXT_PUBLIC_API_URL`) and seamless local JORADP fallback.
+- **Frontend** (`./src`, `./public`): Next.js 16 application matching the Sanad Figma *Final UI* design (`Home`, `Demander`, `Vérifier`, `Rédiger`, History Sidebar, Official Proof Panel).
+- **Backend** (`./backend`): FastAPI service delegating to the JORADP SQLite/FTS corpus and LLM gateway (`GET /api/health`, `POST /api/ask`, `POST /api/check`, `POST /api/draft`).
 
-## Getting Started
+## Connected API Endpoints
 
-```bash
+| Route | Request Body | Timeout | UI Feature |
+|---|---|---|---|
+| `GET /api/health` | — | 3 s | Live corpus badge (`issues`, `passages`, `fts`) & connection status |
+| `POST /api/ask` | `{ "question": "…", "lang": "FR" \| "AR" }` | 90 s | **Demander / اسأل** chat + Proof Panel excerpts |
+| `POST /api/check` | `{ "document": "<full text>" }` | 180 s | **Vérifier / تحقّق** audit (`Contraire` & `Manquant` sections + JORADP PDF links) |
+| `POST /api/draft` | `{ "type": "…", "objet": "…" }` | 180 s | **Rédiger / حرّر** sourced document generation + `[À VÉRIFIER …]` flags |
+
+When the FastAPI server is offline, the frontend transparently falls back to a local JORADP demo mode so the interface remains interactive at all times.
+
+## Running Locally (Frontend + Backend)
+
+### 1. Start the FastAPI Backend (port 8000)
+
+```powershell
+cd backend
+pip install -r requirements.txt
+# Copy .env.example to .env and configure OPENAI_API_KEY / LLM, and place data/jo.db
+python -m uvicorn api.main:app --reload --port 8000
+```
+
+### 2. Start the Next.js Frontend (port 3000)
+
+```powershell
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). Set `NEXT_PUBLIC_API_URL` in `.env.local` if your backend runs on a different URL than `http://localhost:8000`.

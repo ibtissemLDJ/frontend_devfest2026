@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { SanadTranslations } from '@/i18n/translations';
-import type { ChatSession, HistoryCategory, Language } from '@/types/sanad';
+import type { ChatSession, HealthResponse, HistoryCategory, Language } from '@/types/sanad';
 
 interface HistorySidebarProps {
   t: SanadTranslations;
@@ -10,7 +10,7 @@ interface HistorySidebarProps {
   activeCategory: HistoryCategory;
   sessions: ChatSession[];
   activeSessionId: string;
-  apiOnline: boolean;
+  healthStats: HealthResponse | null;
   onSelectCategory: (cat: HistoryCategory) => void;
   onSelectSession: (session: ChatSession) => void;
   onCreateNewSession: (cat: HistoryCategory) => void;
@@ -26,7 +26,7 @@ export function HistorySidebar({
   activeCategory,
   sessions,
   activeSessionId,
-  apiOnline,
+  healthStats,
   onSelectCategory,
   onSelectSession,
   onCreateNewSession,
@@ -40,6 +40,7 @@ export function HistorySidebar({
   const [profileOpen, setProfileOpen] = useState(false);
 
   const filteredSessions = sessions.filter((s) => s.category === activeCategory);
+  const apiOnline = Boolean(healthStats);
 
   const tabs: { id: HistoryCategory; label: string }[] = [
     { id: 'demander', label: t.sidebar.tabs.demander },
@@ -51,7 +52,6 @@ export function HistorySidebar({
     <aside className="bg-white border-e border-[#E2E8F0]/70 flex flex-col justify-between h-full w-[293px] shrink-0 select-none">
       {/* Top section: Category Tabs + Recent Chats/Items */}
       <div className="flex flex-col min-h-0 flex-1 overflow-hidden">
-        {/* Tab Group */}
         <div className="border-b border-[#E2E8F0] grid grid-cols-3 h-[48px] shrink-0">
           {tabs.map((tab) => {
             const isActive = activeCategory === tab.id;
@@ -72,7 +72,6 @@ export function HistorySidebar({
           })}
         </div>
 
-        {/* Collapsible Recent Section */}
         <div className="border-b border-[#E2E8F0] py-4 flex flex-col min-h-0 overflow-y-auto">
           <div className="flex items-center justify-between px-6 pb-2 pt-1 gap-2">
             <button
@@ -183,7 +182,9 @@ export function HistorySidebar({
         {profileOpen && (
           <div className="absolute bottom-[84px] inset-x-4 bg-white border border-[#E6E5DF] rounded-2xl shadow-lg p-3.5 space-y-2.5 z-30">
             <div className="text-[11px] font-ibm text-[#6E7469] leading-relaxed">
-              {t.sidebar.corpusBadge}
+              {healthStats
+                ? t.models.corpusLiveStats(healthStats.issues, healthStats.passages)
+                : t.sidebar.corpusBadge}
             </div>
             <div className="flex items-center gap-2 text-[11px] font-ibm text-[#1E293B]">
               <span
@@ -239,12 +240,10 @@ export function HistorySidebar({
 
   return (
     <>
-      {/* Desktop docked sidebar */}
       <div className="hidden lg:block h-[calc(100vh-80px)] sticky top-[80px] shrink-0">
         {sidebarContent}
       </div>
 
-      {/* Mobile slide-over drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
