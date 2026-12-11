@@ -23,7 +23,10 @@ IDs :
     F2026025-T01-A007-1      1er passage de l'article 7
 """
 import argparse, csv, os, re, sqlite3, sys, time, unicodedata
-import pymupdf  # pip install pymupdf
+try:
+    import pymupdf  # pip install pymupdf
+except ImportError:
+    pymupdf = None
 
 PARSER_VERSION = "2026-12-11.2"
 MAX_PASSAGE = 1500     # au-delà, un article est coupé en plusieurs passages
