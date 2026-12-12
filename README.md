@@ -57,3 +57,8 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+> Step-by-step setup of this app (Node, `.env.local`, demo checklist, troubleshooting):
+> see **[FRONTEND_SETUP.md](FRONTEND_SETUP.md)**. The backend must run on port 8000
+> before the UI can answer anything — it contains no demo data; see its
+> [`BACKEND_SETUP.md`](https://github.com/amira1810/Algerian-Legal-Workbench-DevFest-Hackathon/blob/main/BACKEND_SETUP.md).

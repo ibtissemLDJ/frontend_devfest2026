@@ -1,5 +1,9 @@
 import type { Language } from '@/types/sanad';
 
+/** 8000 -> "8 000" (déterministe : même rendu serveur et client). */
+const groupDigits = (n: number) =>
+  String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
 export interface SanadTranslations {
   brand: string;
   appTitle: string;
@@ -95,6 +99,7 @@ export interface SanadTranslations {
     noFile: string;
     analyzing: string;
     resultsMeta: (n: number) => string;
+    truncatedNotice: (chars: number, clauses: number) => string;
     uploadBtn: string;
     agentTrace: string;
     rerun: string;
@@ -295,6 +300,10 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
       noFile: 'Aucun document',
       analyzing: 'analyse en cours…',
       resultsMeta: (n) => `${n} constat${n > 1 ? 's' : ''}`,
+      truncatedNotice: (chars, clauses) =>
+        `Analyse limitée aux ${groupDigits(chars)} premiers caractères (${clauses} clause${
+          clauses > 1 ? 's' : ''
+        }) : le reste du document n’a pas été vérifié.`,
       uploadBtn: 'Déposer un document',
       agentTrace: 'ÉTAPES DE L’AGENT',
       rerun: 'Relancer',
@@ -502,6 +511,8 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
       noFile: 'لا يوجد مستند',
       analyzing: 'جارٍ التحليل…',
       resultsMeta: (n) => `${n} ملاحظة`,
+      truncatedNotice: (chars, clauses) =>
+        `تمّت مراجعة أول ${groupDigits(chars)} حرفًا فقط (${clauses} بندًا)؛ لم تُدقَّق بقية الوثيقة.`,
       uploadBtn: 'إيداع وثيقة',
       agentTrace: 'مراحل عمل الوكيل',
       rerun: 'إعادة التحليل',

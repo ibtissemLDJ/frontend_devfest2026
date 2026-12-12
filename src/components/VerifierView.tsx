@@ -83,8 +83,8 @@ export function VerifierView({
 
   const stepDetail = (idx: number): string | null => {
     if (!stats) return null;
-    if (idx === 0) return t.check.stepDetails.read(stats.chars);
-    if (idx === 1) return t.check.stepDetails.clauses(stats.clauses);
+    if (idx === 0) return t.check.stepDetails.read(stats.analyzed_chars ?? stats.chars);
+    if (idx === 1) return t.check.stepDetails.clauses(stats.analyzed_clauses ?? stats.clauses);
     if (idx === 2) return t.check.stepDetails.articles(stats.articles);
     if (idx === 3) return t.check.stepDetails.findings(stats.findings);
     if (idx === 4) return t.check.stepDetails.fixes(stats.fixes);
@@ -158,6 +158,21 @@ export function VerifierView({
 
           {uploadLabel}
         </div>
+
+        {stats?.truncated && !checkPending && (
+          /* The audit budget is bounded: say what was actually verified. */
+          <div className="flex items-start gap-[8px] border border-[#E4D6A6] bg-[#FBF7EA] rounded-[10px] px-4 py-3 font-ibm text-[12px] leading-[18px] text-[#7A5B12]">
+            <span className="w-[16px] h-[16px] rounded-full border border-[#C9A227] text-[10px] leading-[14px] text-center shrink-0">
+              !
+            </span>
+            <span>
+              {t.check.truncatedNotice(
+                stats.analyzed_chars ?? stats.chars,
+                stats.analyzed_clauses ?? stats.clauses
+              )}
+            </span>
+          </div>
+        )}
 
         {showEmptyState ? (
           /* Nothing was audited yet: no demo findings, only the real state. */

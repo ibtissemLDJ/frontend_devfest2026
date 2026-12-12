@@ -106,6 +106,11 @@ export interface AuditFindingItem {
 export interface CheckStats {
   chars: number;
   clauses: number;
+  /** Characters/clauses the backend actually audited (budget is bounded). */
+  analyzed_chars?: number;
+  analyzed_clauses?: number;
+  /** True when the document exceeds the audit budget. */
+  truncated?: boolean;
   conform: number;
   findings: number;
   illegal: number;
