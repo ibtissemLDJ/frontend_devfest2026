@@ -412,7 +412,6 @@ export function SanadApp({ children }: { children?: React.ReactNode }) {
     }, 1400);
 
     try {
-      if (!apiOnline) throw new Error('backend offline');
       const res = await SanadAPI.ask(queryStr, modelMode);
 
       setLiveAnswerJson([
@@ -514,7 +513,6 @@ export function SanadApp({ children }: { children?: React.ReactNode }) {
     }, 1200);
 
     try {
-      if (!apiOnline) throw new Error('backend offline');
       const res = await SanadAPI.checkDocument(file, modelMode);
       const findings = res.findings ?? [];
       setLiveFindings(findings);
@@ -564,7 +562,6 @@ export function SanadApp({ children }: { children?: React.ReactNode }) {
     setDraftPending(true);
     setDraftError(false);
     try {
-      if (!apiOnline) throw new Error('backend offline');
       const res = await SanadAPI.draftDocument(draftParams, modelMode, lang);
       setDraftResult(res);
       const first = res.citations?.[0];
