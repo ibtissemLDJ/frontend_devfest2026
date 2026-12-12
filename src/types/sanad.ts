@@ -50,6 +50,10 @@ export interface AnswerCitationRef {
   article: string;
   source_id?: SourceId;
   passage_id?: string;
+  /** Page of the article inside the official JORADP PDF. */
+  page?: number | null;
+  /** Official JORADP PDF URL, so every live citation links to its source. */
+  url?: string;
 }
 
 export interface DemoAnswerEntry {
@@ -71,10 +75,25 @@ export interface LiveAskResponse {
   passages?: string[];
 }
 
+/** A citation selected in the chat, displayed in the proof panel. */
+export interface LiveProofCitation {
+  article: string;
+  text: string;
+  page?: number | null;
+  url?: string;
+  passage_id?: string;
+}
+
 export interface AuditFindingItem {
   id: string;
   kind: FindingKind;
-  src: SourceId;
+  /** Local JORADP extract, when the passage belongs to the 6 bundled sources. */
+  src?: SourceId;
+  /** Legal reference returned by the backend, e.g. "Décret exécutif n° 20-60, Art. 27". */
+  articleLabel?: string;
+  /** JORADP PDF link (#page=N) returned by the backend. */
+  url?: string;
+  page?: number;
   h: LocalizedText;
   q: LocalizedText | null;
   none?: LocalizedText;
@@ -82,12 +101,105 @@ export interface AuditFindingItem {
   fix: LocalizedText;
 }
 
+export interface CheckStats {
+  chars: number;
+  clauses: number;
+  conform: number;
+  findings: number;
+  illegal: number;
+  missing: number;
+  articles: number;
+  passages: number;
+  fixes: number;
+}
+
 export interface LiveCheckResponse {
   file_name?: string;
-  file_meta?: string;
   findings?: AuditFindingItem[];
   conform_clauses?: string[];
-  agent_steps?: string[];
+  /** Real counters computed by the backend from the audit output. */
+  stats?: CheckStats;
+}
+
+export interface CollectionStats {
+  issues: number;
+  textes: number;
+  articles: number;
+  passages: number;
+  fts: number;
+  by_lang: Record<string, number>;
+  date_min: string | null;
+  date_max: string | null;
+  years: { year: number; issues: number; fr: number; ar: number }[];
+  source: string;
+}
+
+export interface BackendPassage {
+  passage_id: string;
+  text: string;
+  article_label: string;
+  article_num: number | null;
+  suffix: string | null;
+  citation_text: string;
+  type: string;
+  texte_number: string | null;
+  title: string;
+  issue_id: string;
+  issue_date: string | null;
+  lang: 'FR' | 'AR';
+  page: number;
+  url: string;
+}
+
+// ---------------------------------------------------------------------------
+// Raw backend (FastAPI) payloads — see api/README.md in the backend repo
+// ---------------------------------------------------------------------------
+
+export interface BackendCitation {
+  text: string;
+  article: string;
+  passage_id?: string;
+  page?: number | null;
+  url?: string;
+}
+
+export interface BackendAskResponse {
+  id: string;
+  question: string;
+  lang: 'FR' | 'AR';
+  answer: string;
+  refused: boolean;
+  citations: BackendCitation[];
+  passages: string[];
+}
+
+export interface BackendFinding {
+  type: 'manquant' | 'contraire';
+  clause: string;
+  article: string;
+  citation: string;
+  passage_id: string;
+  page: number | null;
+  url: string;
+  explanation: string;
+  fix: string;
+  requirement?: string;
+}
+
+export interface BackendCheckFileResponse {
+  file_name?: string;
+  findings: BackendFinding[];
+  conform_clauses?: string[];
+  stats?: CheckStats;
+}
+
+export interface BackendDraftResponse {
+  markdown: string;
+  refused: boolean;
+  citations: BackendCitation[];
+  passages?: string[];
+  points?: string[];
+  stats?: { passages: number; citations: number; points?: number };
 }
 
 export interface DraftParams {
@@ -115,6 +227,15 @@ export interface DraftArticle {
 export interface LiveDraftResponse {
   title?: string;
   subtitle?: string;
+  /** Drafted document returned by the backend (Markdown). */
+  markdown?: string;
+  refused?: boolean;
+  citations?: AnswerCitationRef[];
+  /** Passage IDs the draft relies on (checklist output contract). */
+  passages?: string[];
+  /** Points/obligations planned by the backend before writing. */
+  points?: string[];
+  stats?: { passages: number; citations: number; points?: number };
 }
 
 export interface AnswerJsonItem {
@@ -142,6 +263,8 @@ export type AskMessage =
       answerKey?: AnswerKey;
       originalQuestion?: string | LocalizedText;
       livePayload?: LiveAskResponse;
+      /** Backend unreachable / request failed: no fabricated answer. */
+      errorText?: LocalizedText;
     };
 
 export interface ChatSession {

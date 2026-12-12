@@ -2,34 +2,38 @@
 
 import { useEffect, useRef } from 'react';
 import { CitationPill } from '@/components/CitationPill';
+import { EvidenceCoverage, type CoverageItem } from '@/components/EvidenceCoverage';
 import type { SanadTranslations } from '@/i18n/translations';
-import { ANSWERS_DB, formatSourceRef, SOURCES } from '@/services/sanadApi';
-import type { AskMessage, Language, LocalizedText, SourceId } from '@/types/sanad';
+import type {
+  AnswerCitationRef,
+  AskMessage,
+  Language,
+  LocalizedText,
+} from '@/types/sanad';
 
 interface DemanderViewProps {
   t: SanadTranslations;
   lang: Language;
   messages: AskMessage[];
   inputTxt: string;
-  curSrc: SourceId;
   onChangeInput: (val: string) => void;
   onSubmitQuestion: (rawTxt: string | null, pair?: LocalizedText | null) => void;
   onUploadFileToCheck: (file: File) => void;
-  onOpenCitation: (srcId: SourceId) => void;
+  onOpenLiveCitation: (cite: AnswerCitationRef) => void;
 }
 
 const SUGGESTION_PAIRS: LocalizedText[] = [
   {
-    fr: 'Combien de jours de congé annuel ?',
-    ar: 'كم عدد أيام العطلة السنوية؟',
+    fr: 'Quel est le délai de recours ?',
+    ar: 'ما هي مدة الطعن؟',
   },
   {
-    fr: 'Quelle est la durée légale du travail ?',
-    ar: 'ما هي المدّة القانونية للعمل؟',
+    fr: 'Quelles sanctions sont prévues ?',
+    ar: 'ما هي العقوبات المقررة؟',
   },
   {
-    fr: "Peut-on rompre le contrat pendant l'essai ?",
-    ar: 'هل يمكن فسخ العقد خلال الفترة التجريبية؟',
+    fr: "Quelles sont les conditions d'agrément ?",
+    ar: 'ما هي شروط الاعتماد؟',
   },
 ];
 
@@ -38,11 +42,10 @@ export function DemanderView({
   lang,
   messages,
   inputTxt,
-  curSrc,
   onChangeInput,
   onSubmitQuestion,
   onUploadFileToCheck,
-  onOpenCitation,
+  onOpenLiveCitation,
 }: DemanderViewProps) {
   const endRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -116,6 +119,15 @@ export function DemanderView({
 
               // Live FastAPI response
               if (m.livePayload) {
+                // The backend may quote the same article twice (two excerpts):
+                // one pill per article/passage is enough.
+                const seen = new Set<string>();
+                const cites = (m.livePayload.citations ?? []).filter((c) => {
+                  const key = `${c.passage_id ?? ''}|${c.article}`;
+                  if (seen.has(key)) return false;
+                  seen.add(key);
+                  return true;
+                });
                 return (
                   <div key={m.id} className="flex flex-col gap-[12px] items-start w-full">
                     {m.livePayload.confidence_detail && (
@@ -130,92 +142,107 @@ export function DemanderView({
                     >
                       {m.livePayload.answer}
                     </p>
-                    {m.livePayload.citations && m.livePayload.citations.length > 0 && (
-                      <div className="flex flex-wrap gap-[6px] items-center">
-                        {m.livePayload.citations.map((cite, idx) => {
-                          const matchedSource =
-                            cite.source_id ||
-                            (Object.values(SOURCES).find((s) => s.passageId === cite.passage_id)
-                              ?.id as SourceId | undefined);
-                          return (
+                    {cites.length > 0 && (
+                      <div className="flex flex-col gap-[6px]">
+                        <span className="font-ibm text-[11px] leading-[15px] tracking-wide text-[#7A8174]">
+                          {t.ask.sourcesLabel}
+                        </span>
+                        <div className="flex flex-wrap gap-[6px] items-center">
+                          {cites.map((cite, idx) => (
                             <CitationPill
                               key={idx}
-                              label={`${cite.text} · ${cite.article}`}
-                              active={Boolean(matchedSource && curSrc === matchedSource)}
-                              onClick={() => {
-                                if (matchedSource) onOpenCitation(matchedSource);
-                              }}
+                              // Backend quotes can span several lines: the pill
+                              // shows the compact legal reference, the full
+                              // quote stays available in `cite.text`.
+                              label={cite.article || cite.text}
+                              title={[
+                                cite.article,
+                                cite.page ? `p. ${cite.page}` : '',
+                                cite.text,
+                              ]
+                                .filter(Boolean)
+                                .join(' — ')}
+                              withBookIcon={Boolean(cite.url)}
+                              onClick={() => onOpenLiveCitation(cite)}
                             />
-                          );
-                        })}
+                          ))}
+                        </div>
                       </div>
+                    )}
+                    {cites.length > 0 && (
+                      <EvidenceCoverage
+                        title={t.coverage.title}
+                        items={[
+                          {
+                            label: t.coverage.supported,
+                            value: cites.length,
+                            tone: 'ok',
+                          } satisfies CoverageItem,
+                          {
+                            label: t.coverage.passages,
+                            value: m.livePayload.passages?.length ?? 0,
+                            tone: 'neutral',
+                          } satisfies CoverageItem,
+                        ]}
+                        emptyLabel={t.coverage.empty}
+                      />
                     )}
                   </div>
                 );
               }
 
-              // Local JORADP Engine Answer
-              if (!m.answerKey) return null;
-              const entry = ANSWERS_DB[m.answerKey];
+              // Backend unreachable — never show a canned answer.
+              if (m.errorText) {
+                return (
+                  <div key={m.id} className="w-full">
+                    <p className="font-ibm text-[14px] leading-[21px] text-[#9E1C2E] bg-[#FBECEE] rounded-[12px] px-[14px] py-[10px]">
+                      {m.errorText[lang]}
+                    </p>
+                  </div>
+                );
+              }
+
+              // Honest abstention: the backend found no article to cite.
+              if (m.answerKey !== 'no') return null;
 
               return (
                 <div key={m.id} className="flex flex-col gap-[12px] items-start w-full">
                   {/* Confidence Meta */}
                   <p className="font-ibm font-normal text-[12px] leading-[16px] text-[#7A8174]">
-                    {entry.det[lang]}
+                    {t.ask.refusedMeta}
                   </p>
 
-                  {/* Answer Body */}
-                  <p
-                    className={`font-ibm font-normal text-[15.5px] leading-[25px] ${
-                      entry.refused ? 'text-[#5C6357]' : 'text-[#1C211B]'
-                    }`}
-                  >
-                    {entry.text[lang]}
+                  {/* Abstention Body */}
+                  <p className="font-ibm font-normal text-[15.5px] leading-[25px] text-[#5C6357]">
+                    {t.ask.refused}
                   </p>
-
-                  {/* Citations Row */}
-                  {entry.citations.length > 0 && (
-                    <div className="flex flex-wrap gap-[6px] items-center">
-                      {entry.citations.map((srcId) => (
-                        <CitationPill
-                          key={srcId}
-                          label={formatSourceRef(srcId, lang)}
-                          active={curSrc === srcId}
-                          onClick={() => onOpenCitation(srcId)}
-                        />
-                      ))}
-                    </div>
-                  )}
 
                   {/* Abstention Actions */}
-                  {entry.refused && (
-                    <div className="flex flex-col items-start gap-2 pt-0.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const qText =
-                            typeof m.originalQuestion === 'object'
-                              ? m.originalQuestion[lang]
-                              : m.originalQuestion || '';
-                          onChangeInput(qText);
-                          inputRef.current?.focus();
-                        }}
-                        className="bg-white border border-[#DCDAD2] hover:border-[#2C5F14] rounded-full px-[12px] py-[5px] font-ibm text-[12px] leading-[16px] text-[#333A31] transition-colors cursor-pointer"
-                      >
-                        {t.ask.rephrase}
-                      </button>
+                  <div className="flex flex-col items-start gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const qText =
+                          typeof m.originalQuestion === 'object'
+                            ? m.originalQuestion[lang]
+                            : m.originalQuestion || '';
+                        onChangeInput(qText);
+                        inputRef.current?.focus();
+                      }}
+                      className="bg-white border border-[#DCDAD2] hover:border-[#2C5F14] rounded-full px-[12px] py-[5px] font-ibm text-[12px] leading-[16px] text-[#333A31] transition-colors cursor-pointer"
+                    >
+                      {t.ask.rephrase}
+                    </button>
 
-                      <details className="font-ibm text-[12px] text-[#5C6357]">
-                        <summary className="cursor-pointer text-[#2C5F14] font-medium select-none">
-                          {t.ask.coveredLabel}
-                        </summary>
-                        <p className="mt-1.5 leading-relaxed text-[#6E7469]">
-                          {t.ask.coveredTopics}
-                        </p>
-                      </details>
-                    </div>
-                  )}
+                    <details className="font-ibm text-[12px] text-[#5C6357]">
+                      <summary className="cursor-pointer text-[#2C5F14] font-medium select-none">
+                        {t.ask.coveredLabel}
+                      </summary>
+                      <p className="mt-1.5 leading-relaxed text-[#6E7469]">
+                        {t.ask.coveredTopics}
+                      </p>
+                    </details>
+                  </div>
                 </div>
               );
             })}

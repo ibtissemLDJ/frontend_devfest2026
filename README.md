@@ -4,12 +4,30 @@ Next.js (App Router + TypeScript + Tailwind CSS) frontend for **Sanad**, an Alge
 
 ## Features
 
-- **Home (Accueil / الرئيسية)**: Interactive hero with the 3D Sanad legal assistant illustration and three mode cards (*Demandez / اسأل*, *Vérifiez / تحقّق*, *Rédigez / حرّر*) with green hover transitions.
-- **Demander (اسأل)**: Legal Q&A chat grounded in the Algerian Official Journal (*JORADP*), with clickable verified citation pills, abstention & rephrase handling, quick suggestion pills, file attachment shortcut, and a docked **Official Proof Panel** (JO scan preview + verbatim bilingual excerpt + modal viewer).
-- **Vérifier (تحقّق)**: Contract compliance auditing against active Algerian law with animated agent trace steps, live compliance counters (*Contraire à la loi / Manquant / Conforme*), per-finding Accept/Reject/Undo actions, document upload (`.pdf`, `.docx`, `.txt`), compliant clauses list, and one-click copy of the corrected contract.
-- **Rédiger (حرّر)**: Real-time CDI employment contract drafting with live legal validation alerts (e.g., probation period > 6 months or weekly hours > 40 h), inline verified citation badges, and one-click draft copy.
+- **Home (Accueil / الرئيسية)**: Interactive hero with the 3D Sanad legal assistant illustration, three mode cards (*Demandez / اسأل*, *Vérifiez / تحقّق*, *Rédigez / حرّر*), and a live collection strip fed by `GET /api/stats` (issues, texts, articles, passages, FR/AR split, date range, official source).
+- **Demander (اسأل)**: Legal Q&A chat grounded in the Algerian Official Journal (*JORADP*). Every answer comes from the backend; citations are deduplicated pills that open the docked **Official Proof Panel** with the verbatim article, its PDF page, and a passage inspector (`GET /api/passage/{id}`). Abstentions are explicit, never a canned answer.
+- **Vérifier (تحقّق)**: Contract auditing against Algerian law. Upload `.pdf`, `.docx` or `.txt`; the backend returns findings (`Contraire` / `Manquant`) with article, page, official link and a fix. The agent trace shows real counters (characters, clauses, articles, findings, fixes), the compliance counters are interactive (Accept / Reject / Undo), the list of clauses with no contradiction is expandable, and the corrected contract can be copied in one click.
+- **Rédiger (حرّر)**: CDI drafting from a short brief. The backend retrieves and writes the document; each obligation is backed by an article. Unsupported points are shown as `[À VÉRIFIER]`, every citation opens the same proof panel, and the draft can be copied as Markdown.
+- **Evidence Coverage Report**: Every view shows a live coverage bar (supported by an article / contradicted / missing / flagged / source passages) computed only from backend results — no estimates.
 - **Bilingual FR / AR + Full RTL**: Instant language switcher in the sticky navbar switching all UI strings, legal articles, history sessions, and layout direction (`ltr` / `rtl`).
-- **Model Selector & Backend Integration**: Switch between *Cloud rapide* and *Local · Ollama*, with automatic FastAPI integration (`NEXT_PUBLIC_API_URL`) and seamless local JORADP fallback.
+- **Model Selector & Backend Integration**: Switch between *Cloud rapide* and *Local · Ollama*. The backend is selected with `NEXT_PUBLIC_API_URL`; when it is unreachable the UI says so instead of showing demo data.
+
+## Backend routes used
+
+| Route | View |
+|---|---|
+| `POST /api/ask` | Demander |
+| `POST /api/check-file` | Vérifier |
+| `POST /api/draft` | Rédiger |
+| `GET /api/stats` | Home + sidebar collection evidence |
+| `GET /api/passage/{passage_id}` | Proof panel (PROVE) |
+
+## Configuration
+
+```bash
+# .env.local
+NEXT_PUBLIC_API_URL=http://localhost:8000
+```
 
 ## Getting Started
 

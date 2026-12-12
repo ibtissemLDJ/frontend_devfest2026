@@ -5,6 +5,8 @@ interface CitationPillProps {
   active?: boolean;
   variant?: 'chat' | 'outline';
   withBookIcon?: boolean;
+  /** Full legal reference / excerpt, shown on hover. */
+  title?: string;
   onClick: () => void;
 }
 
@@ -13,6 +15,7 @@ export function CitationPill({
   active = false,
   variant = 'chat',
   withBookIcon = false,
+  title,
   onClick,
 }: CitationPillProps) {
   const styles = active
@@ -25,7 +28,8 @@ export function CitationPill({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-[6px] px-[10px] py-[3px] rounded-full border font-ibm font-semibold text-[12px] leading-[16px] transition-all duration-150 cursor-pointer whitespace-nowrap ${styles}`}
+      title={title}
+      className={`inline-flex items-center gap-[6px] px-[10px] py-[3px] rounded-full border font-ibm font-semibold text-[12px] leading-[16px] transition-all duration-150 cursor-pointer whitespace-nowrap max-w-[280px] ${styles}`}
     >
       {withBookIcon && (
         <img
@@ -36,7 +40,7 @@ export function CitationPill({
           className="w-[12px] h-[12px] shrink-0"
         />
       )}
-      <span>{label}</span>
+      <span className="truncate">{label}</span>
     </button>
   );
 }

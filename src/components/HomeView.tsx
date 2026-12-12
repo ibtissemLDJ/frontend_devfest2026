@@ -1,14 +1,17 @@
 'use client';
 
 import type { SanadTranslations } from '@/i18n/translations';
-import type { ActiveView } from '@/types/sanad';
+import type { ActiveView, CollectionStats } from '@/types/sanad';
 
 interface HomeViewProps {
   t: SanadTranslations;
+  stats?: CollectionStats | null;
   onSelectView: (view: Exclude<ActiveView, 'home'>) => void;
 }
 
-export function HomeView({ t, onSelectView }: HomeViewProps) {
+const num = (n: number) => n.toLocaleString('fr-FR');
+
+export function HomeView({ t, stats, onSelectView }: HomeViewProps) {
   const cards: {
     id: Exclude<ActiveView, 'home'>;
     title: string;
@@ -139,6 +142,54 @@ export function HomeView({ t, onSelectView }: HomeViewProps) {
                   </span>
                 </button>
               ))}
+            </div>
+
+            {/* Live collection evidence (Journal officiel 2020 → 2026) */}
+            <div className="border-t border-[#E6E5DF] pt-5 flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-ibm text-[12px] leading-[17px] text-[#5C6357]">
+                <span className="font-semibold uppercase tracking-wider text-[10.5px] text-[#7A8174]">
+                  {t.collection.title}
+                </span>
+                {stats ? (
+                  <>
+                    <span>
+                      <strong className="text-[#1C211B]">{num(stats.issues)}</strong>{' '}
+                      {t.collection.issues}
+                    </span>
+                    <span>
+                      <strong className="text-[#1C211B]">{num(stats.textes)}</strong>{' '}
+                      {t.collection.textes}
+                    </span>
+                    <span>
+                      <strong className="text-[#1C211B]">{num(stats.articles)}</strong>{' '}
+                      {t.collection.articles}
+                    </span>
+                    <span>
+                      <strong className="text-[#1C211B]">{num(stats.passages)}</strong>{' '}
+                      {t.collection.passages}
+                    </span>
+                    <span>
+                      FR <strong className="text-[#1C211B]">{num(stats.by_lang.FR ?? 0)}</strong>
+                      {' · '}AR <strong className="text-[#1C211B]">{num(stats.by_lang.AR ?? 0)}</strong>
+                    </span>
+                    {stats.date_min && stats.date_max && (
+                      <span className="text-[#7A8174]">
+                        {t.collection.period} {stats.date_min} → {stats.date_max}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-[#7A8174]">{t.collection.loading}</span>
+                )}
+              </div>
+              <a
+                href="https://www.joradp.dz"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="self-start font-ibm text-[11px] leading-[15px] text-[#2C5F14] hover:underline"
+              >
+                {t.collection.source} · joradp.dz
+              </a>
             </div>
           </div>
         </div>

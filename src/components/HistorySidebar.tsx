@@ -2,7 +2,12 @@
 
 import { useState } from 'react';
 import type { SanadTranslations } from '@/i18n/translations';
-import type { ChatSession, HistoryCategory, Language } from '@/types/sanad';
+import type {
+  ChatSession,
+  CollectionStats,
+  HistoryCategory,
+  Language,
+} from '@/types/sanad';
 
 interface HistorySidebarProps {
   t: SanadTranslations;
@@ -11,6 +16,7 @@ interface HistorySidebarProps {
   sessions: ChatSession[];
   activeSessionId: string;
   apiOnline: boolean;
+  stats?: CollectionStats | null;
   onSelectCategory: (cat: HistoryCategory) => void;
   onSelectSession: (session: ChatSession) => void;
   onCreateNewSession: (cat: HistoryCategory) => void;
@@ -27,6 +33,7 @@ export function HistorySidebar({
   sessions,
   activeSessionId,
   apiOnline,
+  stats,
   onSelectCategory,
   onSelectSession,
   onCreateNewSession,
@@ -183,7 +190,22 @@ export function HistorySidebar({
         {profileOpen && (
           <div className="absolute bottom-[84px] inset-x-4 bg-white border border-[#E6E5DF] rounded-2xl shadow-lg p-3.5 space-y-2.5 z-30">
             <div className="text-[11px] font-ibm text-[#6E7469] leading-relaxed">
-              {t.sidebar.corpusBadge}
+              {stats ? (
+                <>
+                  <div className="font-medium text-[#1E293B]">
+                    {stats.issues} {t.collection.issues} · {stats.textes}{' '}
+                    {t.collection.textes}
+                  </div>
+                  <div>
+                    FR {stats.by_lang.FR ?? 0} · AR {stats.by_lang.AR ?? 0}
+                    {stats.date_min && stats.date_max
+                      ? ` · ${stats.date_min} → ${stats.date_max}`
+                      : ''}
+                  </div>
+                </>
+              ) : (
+                t.collection.loading
+              )}
             </div>
             <div className="flex items-center gap-2 text-[11px] font-ibm text-[#1E293B]">
               <span

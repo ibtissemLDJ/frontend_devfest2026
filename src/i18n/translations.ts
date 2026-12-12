@@ -54,6 +54,10 @@ export interface SanadTranslations {
     rephrase: string;
     coveredLabel: string;
     coveredTopics: string;
+    sourcesLabel: string;
+    unavailable: string;
+    refusedMeta: string;
+    refused: string;
     suggestions: [string, string, string];
     emptyTitle: string;
     emptySub: string;
@@ -71,6 +75,11 @@ export interface SanadTranslations {
       page: string;
     };
     verifiedBadge: string;
+    livePlaceholder: string;
+    passageId: string;
+    inspectPassage: string;
+    passageMeta: string;
+    passageNotFound: string;
     viewJoPage: string;
     copyRef: string;
     openPdf: string;
@@ -83,11 +92,20 @@ export interface SanadTranslations {
   };
   check: {
     title: string;
-    fileMeta: string;
+    noFile: string;
+    analyzing: string;
+    resultsMeta: (n: number) => string;
     uploadBtn: string;
     agentTrace: string;
     rerun: string;
     agentSteps: string[];
+    stepDetails: {
+      read: (n: number) => string;
+      clauses: (n: number) => string;
+      articles: (n: number) => string;
+      findings: (n: number) => string;
+      fixes: (n: number) => string;
+    };
     illegal: string;
     missing: string;
     conform: string;
@@ -102,6 +120,30 @@ export interface SanadTranslations {
     copyFixed: string;
     copiedFixed: string;
     noAcceptedYet: string;
+    empty: string;
+    unavailable: string;
+  };
+  coverage: {
+    title: string;
+    supported: string;
+    noConflict: string;
+    contradicted: string;
+    missing: string;
+    flagged: string;
+    passages: string;
+    insufficient: string;
+    empty: string;
+  };
+  collection: {
+    title: string;
+    issues: string;
+    textes: string;
+    articles: string;
+    passages: string;
+    languages: string;
+    period: string;
+    source: string;
+    loading: string;
   };
   draft: {
     briefTitle: string;
@@ -121,9 +163,15 @@ export interface SanadTranslations {
     allOk: string;
     alertsCount: (n: number) => string;
     verifiedCount: (n: number) => string;
+    planCount: (n: number) => string;
     defaultRole: string;
     defaultCity: string;
     defaultSalary: string;
+    generate: string;
+    generating: string;
+    emptyDraft: string;
+    noSources: string;
+    unavailable: string;
   };
 }
 
@@ -197,11 +245,17 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
       rephrase: 'Reformuler la question',
       coveredLabel: 'Voir les thèmes couverts',
       coveredTopics:
-        'Relations de travail · Période d’essai · Durée du travail & congés · Commerce · Famille · Procédure civile · Marchés publics (hors actifs numériques)',
+        'Journal officiel 2020–2026 : délais de recours · sanctions · agréments · fonction publique · marchés publics · procédure administrative',
+      sourcesLabel: 'Sources citées · cliquez pour ouvrir le Journal officiel',
+      unavailable:
+        'Le service de recherche est indisponible. Vérifiez que le backend est démarré, puis réessayez.',
+      refusedMeta: 'Aucun texte pertinent trouvé dans le Journal officiel',
+      refused:
+        "Je ne peux pas répondre de façon fiable : aucun article du Journal officiel ne permet d'appuyer cette réponse. Je n'affirme rien sans texte à citer.",
       suggestions: [
-        'Combien de jours de congé annuel ?',
-        'Quelle est la durée légale du travail ?',
-        "Peut-on rompre le contrat pendant l'essai ?",
+        'Quel est le délai de recours ?',
+        'Quelles sanctions sont prévues ?',
+        "Quelles sont les conditions d'agrément ?",
       ],
       emptyTitle: 'Nouvelle consultation juridique',
       emptySub:
@@ -220,6 +274,12 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
         page: 'Page',
       },
       verifiedBadge: 'Citation vérifiée mot pour mot',
+      livePlaceholder:
+        'Posez une question : chaque article cité s’affichera ici avec sa page du Journal officiel.',
+      passageId: 'Passage',
+      inspectPassage: 'Inspecter le passage',
+      passageMeta: 'Métadonnées du passage',
+      passageNotFound: 'Passage introuvable dans la collection.',
       viewJoPage: 'Voir la page du JO',
       copyRef: 'Copier la référence',
       openPdf: 'Ouvrir le PDF officiel',
@@ -232,20 +292,29 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
     },
     check: {
       title: 'Vérification contre le droit en vigueur',
-      fileMeta: '3 pages · 11 clauses · analysé à l’instant',
+      noFile: 'Aucun document',
+      analyzing: 'analyse en cours…',
+      resultsMeta: (n) => `${n} constat${n > 1 ? 's' : ''}`,
       uploadBtn: 'Déposer un document',
       agentTrace: 'ÉTAPES DE L’AGENT',
       rerun: 'Relancer',
       agentSteps: [
-        'Lecture du document · 11 clauses extraites',
-        'Type identifié : contrat de travail à durée indéterminée',
-        'Recherche dans 1 842 textes · 6 articles retenus',
-        'Comparaison clause par clause',
-        '3 corrections proposées',
+        'Lecture et extraction du texte du document',
+        'Identification des clauses à vérifier',
+        'Recherche des articles pertinents au Journal officiel',
+        'Comparaison clause par clause au droit en vigueur',
+        'Rédaction des constats et des corrections proposées',
       ],
+      stepDetails: {
+        read: (n) => `${n} caractères`,
+        clauses: (n) => `${n} clause${n > 1 ? 's' : ''}`,
+        articles: (n) => `${n} article${n > 1 ? 's' : ''}`,
+        findings: (n) => `${n} constat${n > 1 ? 's' : ''}`,
+        fixes: (n) => `${n} correction${n > 1 ? 's' : ''}`,
+      },
       illegal: 'Contraire à la loi',
       missing: 'Manquant',
-      conform: 'Conforme',
+      conform: 'Sans écart détecté',
       inDoc: 'Dans le document',
       proposedFix: 'CORRECTION PROPOSÉE',
       accept: 'Accepter',
@@ -253,10 +322,35 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
       accepted: 'Correction acceptée',
       rejected: 'Rejetée · clause conservée',
       undo: 'Annuler',
-      conformListLabel: 'clauses conformes',
+      conformListLabel: 'clauses sans écart détecté',
       copyFixed: 'Copier le contrat corrigé',
       copiedFixed: 'Contrat corrigé copié !',
       noAcceptedYet: 'Contrat avec corrections proposées copié !',
+      empty: 'Aucun document analysé. Importez un contrat (PDF, DOCX ou TXT) pour lancer l’audit.',
+      unavailable:
+        'L’audit est indisponible : vérifiez que le backend est démarré, puis réessayez.',
+    },
+    coverage: {
+      title: 'Couverture des preuves',
+      supported: 'Appuyé par un article',
+      noConflict: 'Sans écart détecté',
+      contradicted: 'Contredit par la loi',
+      missing: 'Manquant',
+      flagged: 'À vérifier',
+      passages: 'Passages sources',
+      insufficient: 'Preuve insuffisante',
+      empty: 'Aucune preuve à afficher pour le moment.',
+    },
+    collection: {
+      title: 'Collection Journal officiel',
+      issues: 'numéros',
+      textes: 'textes',
+      articles: 'articles',
+      passages: 'passages',
+      languages: 'langues',
+      period: 'période',
+      source: 'source officielle',
+      loading: 'Chargement des statistiques…',
     },
     draft: {
       briefTitle: 'PARAMÈTRES DU BRIEF',
@@ -266,7 +360,7 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
       trialLabel: 'Essai (mois)',
       hoursLabel: 'Heures / sem.',
       salaryLabel: 'Salaire mensuel brut',
-      hint: 'Astuce : testez 9 mois d’essai ou 45 h/sem. pour voir l’alerte légale en direct.',
+      hint: 'Le brouillon est rédigé à partir du Journal officiel : chaque clause doit être appuyée par un article.',
       copyText: 'Copier le texte',
       docTitle: 'Contrat de travail à durée indéterminée',
       docSub: 'Brouillon généré · SARL Exemple Numérique',
@@ -276,9 +370,18 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
       allOk: 'Toutes les obligations sont sourcées',
       alertsCount: (n) => `${n} ${n > 1 ? 'alertes' : 'alerte'} : clause contraire à la loi`,
       verifiedCount: (n) => `${n} citations vérifiées`,
+      planCount: (n) => `plan · ${n} point${n > 1 ? 's' : ''}`,
       defaultRole: 'Développeur web',
       defaultCity: 'Oran',
       defaultSalary: '85 000 DA',
+      generate: 'Rédiger le contrat',
+      generating: 'Rédaction en cours…',
+      emptyDraft:
+        'Renseignez le brief puis lancez la rédaction : chaque clause sera sourcée dans le Journal officiel.',
+      noSources:
+        'Le corpus ne contient pas assez d’articles pour rédiger ce document de façon sourcée.',
+      unavailable:
+        'La rédaction est indisponible : vérifiez que le backend est démarré, puis réessayez.',
     },
   },
   ar: {
@@ -350,11 +453,16 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
       rephrase: 'إعادة صياغة السؤال',
       coveredLabel: 'عرض المواضيع المشمولة',
       coveredTopics:
-        'علاقات العمل · الفترة التجريبية · مدّة العمل والعطل · التجارة · الأسرة · الإجراءات المدنية · الصفقات العمومية (باستثناء الأصول الرقمية)',
+        'الجريدة الرسمية 2020–2026: آجال الطعن · العقوبات · الاعتمادات · الوظيفة العمومية · الصفقات العمومية · الإجراءات الإدارية',
+      sourcesLabel: 'المصادر المستشهد بها · انقر لفتح الجريدة الرسمية',
+      unavailable: 'خدمة البحث غير متاحة. تأكد من تشغيل الخادم ثم أعد المحاولة.',
+      refusedMeta: 'لم يُعثر على أي نصّ ذي صلة في الجريدة الرسمية',
+      refused:
+        'لا يمكنني الإجابة بشكل موثوق: لا توجد مادة في الجريدة الرسمية تدعم هذه الإجابة، ولا أؤكّد أيّ معلومة دون نصّ أستند إليه.',
       suggestions: [
-        'كم عدد أيام العطلة السنوية؟',
-        'ما هي المدّة القانونية للعمل؟',
-        'هل يمكن فسخ العقد خلال الفترة التجريبية؟',
+        'ما هي مدة الطعن؟',
+        'ما هي العقوبات المقررة؟',
+        'ما هي شروط الاعتماد؟',
       ],
       emptyTitle: 'استشارة قانونية جديدة',
       emptySub:
@@ -373,6 +481,12 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
         page: 'الصفحة',
       },
       verifiedBadge: 'استشهاد مطابق حرفيًا',
+      livePlaceholder:
+        'اطرح سؤالًا: ستظهر هنا كل مادة مستشهد بها مع صفحتها من الجريدة الرسمية.',
+      passageId: 'المقطع',
+      inspectPassage: 'فحص المقطع',
+      passageMeta: 'بيانات المقطع',
+      passageNotFound: 'المقطع غير موجود في المجموعة.',
       viewJoPage: 'عرض صفحة الجريدة الرسمية',
       copyRef: 'نسخ المرجع',
       openPdf: 'فتح ملف PDF الرسمي',
@@ -385,20 +499,29 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
     },
     check: {
       title: 'تدقيق الوثيقة وفق القانون الساري',
-      fileMeta: '3 صفحات · 11 بندًا · حُلّل للتو',
+      noFile: 'لا يوجد مستند',
+      analyzing: 'جارٍ التحليل…',
+      resultsMeta: (n) => `${n} ملاحظة`,
       uploadBtn: 'إيداع وثيقة',
       agentTrace: 'مراحل عمل الوكيل',
       rerun: 'إعادة التحليل',
       agentSteps: [
-        'قراءة الوثيقة · استخراج 11 بندًا',
-        'نوع الوثيقة: عقد عمل لمدّة غير محدّدة',
-        'البحث في 1842 نصًا · اعتماد 6 مواد',
-        'مقارنة بندًا بندًا',
-        'اقتراح 3 تصحيحات',
+        'قراءة نصّ الوثيقة واستخراجه',
+        'تحديد البنود الواجب تدقيقها',
+        'البحث عن المواد ذات الصلة في الجريدة الرسمية',
+        'مقارنة كل بند بالقانون الساري',
+        'صياغة الملاحظات والتصحيحات المقترحة',
       ],
+      stepDetails: {
+        read: (n) => `${n} حرفًا`,
+        clauses: (n) => `${n} بندًا`,
+        articles: (n) => `${n} مادة`,
+        findings: (n) => `${n} ملاحظة`,
+        fixes: (n) => `${n} تصحيحًا`,
+      },
       illegal: 'مخالف للقانون',
       missing: 'ناقص',
-      conform: 'مطابق',
+      conform: 'دون تعارض ظاهر',
       inDoc: 'في الوثيقة',
       proposedFix: 'التصحيح المقترح',
       accept: 'قبول',
@@ -406,10 +529,34 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
       accepted: 'تم قبول التصحيح',
       rejected: 'مرفوض · أُبقي على البند',
       undo: 'تراجع',
-      conformListLabel: 'بنود مطابقة',
+      conformListLabel: 'بنود دون تعارض ظاهر',
       copyFixed: 'نسخ العقد المصحّح',
       copiedFixed: 'تم نسخ العقد المصحّح!',
       noAcceptedYet: 'تم نسخ العقد بالتصحيحات المقترحة!',
+      empty: 'لم يُحلَّل أي مستند. استوردوا عقدًا (PDF أو DOCX أو TXT) لبدء التدقيق.',
+      unavailable: 'التدقيق غير متاح: تأكدوا من تشغيل الخادم ثم أعيدوا المحاولة.',
+    },
+    coverage: {
+      title: 'تغطية الأدلة',
+      supported: 'مدعوم بمادة قانونية',
+      noConflict: 'دون تعارض ظاهر',
+      contradicted: 'مخالف للقانون',
+      missing: 'ناقص',
+      flagged: 'يحتاج تحقّقًا',
+      passages: 'المقاطع المصدرية',
+      insufficient: 'دليل غير كافٍ',
+      empty: 'لا توجد أدلة لعرضها حاليًا.',
+    },
+    collection: {
+      title: 'مجموعة الجريدة الرسمية',
+      issues: 'عددًا',
+      textes: 'نصًا',
+      articles: 'مادة',
+      passages: 'مقطعًا',
+      languages: 'لغتان',
+      period: 'الفترة',
+      source: 'المصدر الرسمي',
+      loading: 'جارٍ تحميل الإحصائيات…',
     },
     draft: {
       briefTitle: 'معطيات العقد',
@@ -419,7 +566,7 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
       trialLabel: 'التجربة (أشهر)',
       hoursLabel: 'ساعات / أسبوع',
       salaryLabel: 'الأجر الشهري الإجمالي',
-      hint: 'تلميح: جرّب 9 أشهر تجربة أو 45 ساعة/أسبوع لرؤية التنبيه القانوني مباشرة.',
+      hint: 'تُصاغ المسودّة انطلاقًا من الجريدة الرسمية: كل بند يجب أن يستند إلى مادة قانونية.',
       copyText: 'نسخ النصّ',
       docTitle: 'عقد عمل لمدّة غير محدّدة',
       docSub: 'مسودّة مُولَّدة · شركة «مثال الرقمية» ذ.م.م',
@@ -429,9 +576,17 @@ export const TRANSLATIONS: Record<Language, SanadTranslations> = {
       allOk: 'جميع الالتزامات موثّقة بمصادرها',
       alertsCount: (n) => `${n} ${n > 1 ? 'تنبيهات' : 'تنبيه'} : بند مخالف للقانون`,
       verifiedCount: (n) => `${n} استشهادات موثّقة`,
+      planCount: (n) => `خطة · ${n} نقطة`,
       defaultRole: 'مطوّر ويب',
       defaultCity: 'وهران',
       defaultSalary: '85 000 دج',
+      generate: 'صياغة العقد',
+      generating: 'جارٍ الصياغة…',
+      emptyDraft:
+        'املأوا معطيات العقد ثم ابدأوا الصياغة: كل بند سيُوثَّق من الجريدة الرسمية.',
+      noSources:
+        'لا تتضمن المجموعة مواد كافية لصياغة هذا المستند بمصادر موثوقة.',
+      unavailable: 'الصياغة غير متاحة: تأكدوا من تشغيل الخادم ثم أعيدوا المحاولة.',
     },
   },
 };

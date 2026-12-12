@@ -2,14 +2,23 @@
 
 import { useState } from 'react';
 import { TRANSLATIONS } from '@/i18n/translations';
-import { buildPdfProofUrl, LAWS, SOURCES } from '@/services/sanadApi';
-import type { AnswerJsonItem, Language, SourceId } from '@/types/sanad';
+import { buildPdfProofUrl, LAWS, SanadAPI, SOURCES } from '@/services/sanadApi';
+import type {
+  AnswerJsonItem,
+  BackendPassage,
+  Language,
+  LiveProofCitation,
+  SourceId,
+} from '@/types/sanad';
 
 interface ProofPanelProps {
   sourceId: SourceId;
   lang: Language;
   isOpen: boolean;
   docked?: boolean;
+  /** Demander: the side document shows the live cited article, never a demo page. */
+  liveMode?: boolean;
+  liveCitation?: LiveProofCitation | null;
   onClose?: () => void;
   onCopy: (text: string, feedback?: string) => void;
   showJsonModal: boolean;
@@ -22,6 +31,8 @@ export function ProofPanel({
   lang,
   isOpen,
   docked = false,
+  liveMode = false,
+  liveCitation = null,
   onClose,
   onCopy,
   showJsonModal,
@@ -31,6 +42,36 @@ export function ProofPanel({
   const [previewMode, setPreviewMode] = useState<'scan' | 'excerpt'>('scan');
   const [modalOpen, setModalOpen] = useState(false);
   const [editionOverride, setEditionOverride] = useState<Language | null>(null);
+  // PROVE: resolve the cited passage id to its issue/date/page in the collection.
+  // State is keyed by passage id, so switching citation never shows stale metadata.
+  const [passageInfo, setPassageInfo] = useState<BackendPassage | null>(null);
+  const [passageErrorFor, setPassageErrorFor] = useState<string | null>(null);
+  const [passagePendingFor, setPassagePendingFor] = useState<string | null>(null);
+
+  const activePassage =
+    liveCitation?.passage_id && passageInfo?.passage_id === liveCitation.passage_id
+      ? passageInfo
+      : null;
+  const passageError = Boolean(
+    liveCitation?.passage_id && passageErrorFor === liveCitation.passage_id
+  );
+  const passagePending = Boolean(
+    liveCitation?.passage_id && passagePendingFor === liveCitation.passage_id
+  );
+
+  const inspectPassage = () => {
+    const id = liveCitation?.passage_id;
+    if (!id) return;
+    setPassagePendingFor(id);
+    setPassageErrorFor(null);
+    SanadAPI.passage(id)
+      .then((info) => setPassageInfo(info))
+      .catch(() => {
+        setPassageInfo(null);
+        setPassageErrorFor(id);
+      })
+      .finally(() => setPassagePendingFor(null));
+  };
 
   const t = TRANSLATIONS[lang];
   const src = SOURCES[sourceId] || SOURCES.s18;
@@ -38,6 +79,182 @@ export function ProofPanel({
   const activeEdition: Language = editionOverride || lang;
   const edT = TRANSLATIONS[activeEdition];
   const pdfHref = buildPdfProofUrl(src.id, activeEdition);
+
+  // ---- Live side document (Demander) -------------------------------------
+  // No bundled demo page here: the panel shows the article actually cited by
+  // the backend, with its real page in the official JORADP PDF.
+  if (liveMode) {
+    const hasArabic = liveCitation ? /[؀-ۿ]/.test(liveCitation.text) : false;
+    const livePanel = (
+      <aside
+        aria-label={t.proof.title}
+        className="bg-white border-s border-[#E6E6E0] flex flex-col justify-between w-full sm:w-[380px] h-full px-[24px] py-[24px] overflow-y-auto shrink-0"
+      >
+        <div className="flex flex-col gap-[16px] w-full">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-poppins font-semibold text-[11px] leading-[15px] tracking-wider uppercase text-[#7A8174]">
+              {t.proof.title}
+            </span>
+            {!docked && onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-7 h-7 rounded-full hover:bg-[#F4F3EE] text-[#6B6F6A] flex items-center justify-center cursor-pointer"
+                aria-label={t.proof.closeModal}
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          {liveCitation ? (
+            <>
+              <div
+                dir={hasArabic ? 'rtl' : 'ltr'}
+                lang={hasArabic ? 'ar' : 'fr'}
+                className="w-full rounded-[12px] border border-[#2C5F14]/25 bg-[#FCFDFB] p-4 flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between gap-2 text-[10.5px] font-semibold text-[#2C5F14] border-b border-[#2C5F14]/20 pb-2">
+                  <span className="truncate">{liveCitation.article}</span>
+                  {liveCitation.page != null && (
+                    <span className="shrink-0">
+                      {t.proof.meta.page} {liveCitation.page}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[13.5px] leading-[22px] text-[#1F2421] font-ibm">
+                  {liveCitation.text}
+                </p>
+              </div>
+
+              <div className="bg-[#EEF4EA] flex items-center gap-[8px] px-[12px] py-[8px] rounded-[8px] w-full">
+                <img
+                  src="/assets/icon-check-circle-verified.svg"
+                  alt=""
+                  width={18}
+                  height={18}
+                  className="w-[18px] h-[18px] shrink-0"
+                />
+                <span className="font-poppins font-medium text-[12px] leading-[16px] tracking-[0.1px] text-[#3D692B]">
+                  {t.proof.verifiedBadge}
+                </span>
+              </div>
+
+              {liveCitation.passage_id && (
+                <div className="flex flex-col gap-[6px] w-full">
+                  <p className="font-mono text-[10.5px] leading-[15px] text-[#7A8174] break-all">
+                    {t.proof.passageId} · {liveCitation.passage_id}
+                  </p>
+
+                  {!activePassage && (
+                    <button
+                      type="button"
+                      onClick={inspectPassage}
+                      disabled={passagePending}
+                      className="self-start px-3 py-1.5 rounded-full border border-[#DCDAD2] hover:border-[#2C5F14] disabled:opacity-60 disabled:cursor-not-allowed text-[11.5px] font-medium text-[#1C211B] cursor-pointer transition-colors"
+                    >
+                      {passagePending ? '…' : t.proof.inspectPassage}
+                    </button>
+                  )}
+
+                  {passageError && (
+                    <p className="font-ibm text-[11.5px] leading-[16px] text-[#9E1C2E]">
+                      {t.proof.passageNotFound}
+                    </p>
+                  )}
+
+                  {activePassage && (
+                    <dl
+                      dir="ltr"
+                      className="grid grid-cols-[84px_minmax(0,1fr)] gap-x-2 gap-y-1 rounded-[8px] bg-[#F8F7F3] px-3 py-2 font-ibm text-[11px] leading-[16px]"
+                    >
+                      <dt className="text-[#7A8174]">{t.proof.passageMeta}</dt>
+                      <dd className="text-[#1F2421]">
+                        {activePassage.citation_text}, {activePassage.article_label}
+                      </dd>
+                      <dt className="text-[#7A8174]">{t.proof.meta.jo}</dt>
+                      <dd className="text-[#1F2421]">{activePassage.issue_id}</dd>
+                      <dt className="text-[#7A8174]">{t.proof.meta.date}</dt>
+                      <dd className="text-[#1F2421]">{activePassage.issue_date || '—'}</dd>
+                      <dt className="text-[#7A8174]">{t.proof.meta.page}</dt>
+                      <dd className="text-[#1F2421]">{activePassage.page}</dd>
+                    </dl>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() =>
+                  onCopy(
+                    [
+                      liveCitation.article,
+                      liveCitation.page != null ? `p. ${liveCitation.page}` : '',
+                      liveCitation.text,
+                      liveCitation.passage_id || '',
+                      liveCitation.url || '',
+                    ]
+                      .filter(Boolean)
+                      .join(' — '),
+                    t.proof.copied
+                  )
+                }
+                className="self-start px-4 py-2 rounded-full border border-[#DCDAD2] hover:border-[#2C5F14] text-xs font-medium text-[#1C211B] cursor-pointer transition-colors"
+              >
+                {t.proof.copyRef}
+              </button>
+            </>
+          ) : (
+            <div className="flex flex-col items-center justify-center gap-3 text-center py-12">
+              <img
+                src="/assets/icon-book-open.svg"
+                alt=""
+                width={26}
+                height={26}
+                className="w-[26px] h-[26px] opacity-60"
+              />
+              <p className="font-ibm text-[12.5px] leading-[19px] text-[#6E7469] max-w-[260px]">
+                {t.proof.livePlaceholder}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {liveCitation?.url && (
+          <div className="border-t border-[#E6E6E0] pt-[13px] mt-6 w-full shrink-0">
+            <a
+              href={liveCitation.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block w-full bg-[#2C5F14] hover:bg-[#234C10] text-white font-poppins font-medium text-[13px] leading-[18px] py-[9px] px-[16px] rounded-[8px] transition-colors text-center"
+            >
+              {t.proof.viewJoPage}
+            </a>
+          </div>
+        )}
+      </aside>
+    );
+
+    return (
+      <>
+        {docked && (
+          <div className="hidden xl:block h-[calc(100vh-80px)] sticky top-[80px] shrink-0">
+            {livePanel}
+          </div>
+        )}
+
+        {isOpen && (!docked || typeof window !== 'undefined') && (
+          <div className={`fixed inset-0 z-50 flex justify-end ${docked ? 'xl:hidden' : ''}`}>
+            <div
+              className="fixed inset-0 bg-black/20 backdrop-blur-[1px]"
+              onClick={onClose}
+            />
+            <div className="relative z-10 h-full shadow-2xl">{livePanel}</div>
+          </div>
+        )}
+      </>
+    );
+  }
 
   const panelBody = (
     <aside
