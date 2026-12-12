@@ -19,7 +19,7 @@ import type {
 } from '@/types/sanad';
 
 export const API_BASE_URL: string =
-  (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/+$/, '') || 'http://localhost:8000';
+  (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/+$/, '') || 'http://127.0.0.1:8000';
 
 export class SanadApiError extends Error {
   status: number;
@@ -91,7 +91,7 @@ export const SanadAPI = {
           method: 'GET',
           headers: { Accept: 'application/json' },
         },
-        3000
+        8000
       );
     } catch {
       return null;

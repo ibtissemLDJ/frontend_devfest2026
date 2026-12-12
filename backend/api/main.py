@@ -12,6 +12,10 @@ import sqlite3
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from dotenv import load_dotenv
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+load_dotenv(os.path.join(_ROOT, ".env"))
 
 from run import find                       # find() est dans run.py (pas src/search.py)
 from src.answer import answer
@@ -23,7 +27,6 @@ try:                                       # src/draft.py est absent sur cette b
 except Exception:
     draft = None
 
-_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(_ROOT, "data", "jo.db")
 
 app = FastAPI(title="Algerian Legal Workbench API")

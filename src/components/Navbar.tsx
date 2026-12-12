@@ -126,6 +126,12 @@ export function Navbar({
               aria-expanded={modelOpen}
               aria-haspopup="listbox"
             >
+              <span
+                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                  apiOnline ? 'bg-[#86EFAC] shadow-[0_0_8px_#86EFAC]' : 'bg-[#FBBF24]'
+                }`}
+                title={apiOnline ? t.models.apiLive : t.models.apiDemo}
+              />
               <span className="font-jakarta font-semibold text-[15px] leading-[24px] whitespace-nowrap">
                 {modelMode === 'cloud' ? t.models.cloud : t.models.local}
               </span>
