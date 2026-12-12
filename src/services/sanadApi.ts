@@ -71,6 +71,7 @@ function mapBackendFinding(f: BackendFinding, index: number): AuditFindingItem {
     articleLabel: f.article,
     url: f.url,
     page: f.page ?? undefined,
+    citation: (f.citation || '').trim() || undefined,
     h: { fr: f.article || 'Article', ar: f.article || 'مادة' },
     q: kind === 'illegal' && clause ? { fr: clause, ar: clause } : null,
     none:
@@ -395,16 +396,14 @@ export const SanadAPI = {
     };
   },
 
-  async checkDocument(
-    file: File,
-    modelMode: ModelMode,
-    lang: Language
-  ): Promise<LiveCheckResponse> {
+  async checkDocument(file: File, modelMode: ModelMode): Promise<LiveCheckResponse> {
     // The backend's /api/check takes extracted text; /api/check-file accepts the
     // upload and extracts it with PyMuPDF / python-docx (same pipeline as ingestion).
+    // `lang` is intentionally omitted: the backend detects the language of the
+    // document itself. Sending the UI language would audit Arabic contracts as
+    // French (and vice versa).
     const form = new FormData();
     form.append('file', file, file.name);
-    form.append('lang', toBackendLang(lang));
     form.append('model_mode', modelMode);
     const res = await fetchWithTimeout(
       `${API_BASE_URL}/api/check-file`,

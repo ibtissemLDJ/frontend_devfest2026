@@ -26,6 +26,22 @@ interface RedigerViewProps {
   onCopy: (text: string, feedback?: string) => void;
 }
 
+/** Highlights the backend's unsupported-obligation marker. */
+function renderInline(text: string): ReactNode[] {
+  return text.split(/(\[À VÉRIFIER\])/g).map((part, i) =>
+    part === '[À VÉRIFIER]' ? (
+      <mark
+        key={i}
+        className="bg-[#FBF5E8] text-[#855A14] font-medium px-1 py-0.5 rounded-[3px]"
+      >
+        {part}
+      </mark>
+    ) : (
+      <span key={i}>{part}</span>
+    )
+  );
+}
+
 /** Minimal Markdown renderer for the backend draft (headings, bullets, paragraphs). */
 function renderMarkdown(md: string): ReactNode[] {
   const out: ReactNode[] = [];
@@ -38,7 +54,7 @@ function renderMarkdown(md: string): ReactNode[] {
         className="list-disc ps-5 flex flex-col gap-1 font-ibm text-[14.5px] leading-[24px] text-[#2F352E]"
       >
         {bullets.map((b, i) => (
-          <li key={i}>{b}</li>
+          <li key={i}>{renderInline(b)}</li>
         ))}
       </ul>
     );
@@ -75,7 +91,7 @@ function renderMarkdown(md: string): ReactNode[] {
     flush();
     out.push(
       <p key={i} className="font-ibm text-[14.5px] leading-[24px] text-[#2F352E]">
-        {line}
+        {renderInline(line)}
       </p>
     );
   });

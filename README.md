@@ -12,6 +12,18 @@ Next.js (App Router + TypeScript + Tailwind CSS) frontend for **Sanad**, an Alge
 - **Bilingual FR / AR + Full RTL**: Instant language switcher in the sticky navbar switching all UI strings, legal articles, history sessions, and layout direction (`ltr` / `rtl`).
 - **Model Selector & Backend Integration**: Switch between *Cloud rapide* and *Local · Ollama*. The backend is selected with `NEXT_PUBLIC_API_URL`; when it is unreachable the UI says so instead of showing demo data.
 
+## Routes
+
+| URL | View |
+|---|---|
+| `/` | Landing (home) |
+| `/demander` | Ask / chat |
+| `/verifier` | Document audit |
+| `/rediger` | Draft |
+
+The app shell lives in `app/layout.tsx`, so language, sessions and live results
+survive navigation between routes (browser back/forward and deep links work).
+
 ## Backend routes used
 
 | Route | View |
@@ -21,6 +33,14 @@ Next.js (App Router + TypeScript + Tailwind CSS) frontend for **Sanad**, an Alge
 | `POST /api/draft` | Rédiger |
 | `GET /api/stats` | Home + sidebar collection evidence |
 | `GET /api/passage/{passage_id}` | Proof panel (PROVE) |
+
+## Try the Vérifier demo
+
+Use the fictional contract shipped with the backend repository:
+
+`Algerian-Legal-Workbench-DevFest-Hackathon/samples/contrat_fictif.pdf`
+(also `.docx` / `.txt`). Open **Vérifier → Déposer un document**, choose the
+file, and the findings come live from `POST /api/check-file`.
 
 ## Configuration
 

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SanadApp } from '@/components/SanadApp';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" dir="ltr" className="h-full antialiased">
+    <html lang="fr" dir="ltr" data-scroll-behavior="smooth" className="h-full antialiased">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -26,7 +27,8 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full bg-white text-[#1E293B] flex flex-col">
-        {children}
+        {/* The shell lives in the layout so state survives route changes. */}
+        <SanadApp>{children}</SanadApp>
       </body>
     </html>
   );

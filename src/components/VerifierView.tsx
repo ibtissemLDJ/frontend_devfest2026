@@ -274,7 +274,19 @@ export function VerifierView({
                 </div>
               )}
               {!checkPending &&
-                findings.map((finding, idx) => {
+                (['illegal', 'missing'] as const).flatMap((kind) => {
+                  const group = findings
+                    .map((finding, idx) => ({ finding, idx }))
+                    .filter(({ finding }) => finding.kind === kind);
+                  if (group.length === 0) return [];
+                  return [
+                    <h3
+                      key={`${kind}-header`}
+                      className="font-ibm font-semibold text-[12px] leading-[17px] uppercase tracking-wider text-[#7A8174]"
+                    >
+                      {kind === 'illegal' ? t.check.illegal : t.check.missing} · {group.length}
+                    </h3>,
+                    ...group.map(({ finding, idx }) => {
                   const st = findingStatus[idx];
                   const isIllegal = finding.kind === 'illegal';
                   const borderColor =
@@ -356,6 +368,32 @@ export function VerifierView({
                         {finding.why[lang]}
                       </p>
 
+                      {/* Exact article excerpt returned by the backend (proof) */}
+                      {finding.citation && (
+                        <blockquote className="border-s-2 border-[#2C5F14]/30 bg-[#FCFDFB] ps-3 pe-3 py-2 rounded-e-[8px] max-w-[650px]">
+                          <p className="font-ibm text-[13px] leading-[20px] text-[#3A4A32]">
+                            {finding.citation}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-3 pt-1 font-ibm text-[11px] leading-[15px] text-[#7A8174]">
+                            {finding.page != null && (
+                              <span>
+                                {t.proof.meta.page} {finding.page}
+                              </span>
+                            )}
+                            {finding.url && (
+                              <a
+                                href={finding.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-[#2C5F14] hover:underline"
+                              >
+                                {t.proof.viewJoPage}
+                              </a>
+                            )}
+                          </div>
+                        </blockquote>
+                      )}
+
                       {/* Proposed Correction Box */}
                       <div className="bg-[#F2F5EC] rounded-[12px] px-[14px] py-[10px] w-full">
                         <p className="font-ibm font-medium text-[13.5px] leading-[20px] text-[#2E3C14] max-w-[700px]">
@@ -419,6 +457,8 @@ export function VerifierView({
                       </div>
                     </article>
                   );
+                    }),
+                  ];
                 })}
             </div>
 

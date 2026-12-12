@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { DemanderView } from '@/components/DemanderView';
 import { HistorySidebar } from '@/components/HistorySidebar';
 import { HomeView } from '@/components/HomeView';
@@ -29,9 +30,25 @@ import type {
   ModelMode,
 } from '@/types/sanad';
 
-export function SanadApp() {
+const VIEW_PATH: Record<Exclude<ActiveView, 'home'>, string> = {
+  demander: '/demander',
+  verifier: '/verifier',
+  rediger: '/rediger',
+};
+
+function viewFromPath(pathname: string | null): ActiveView {
+  if (pathname === '/demander') return 'demander';
+  if (pathname === '/verifier') return 'verifier';
+  if (pathname === '/rediger') return 'rediger';
+  return 'home';
+}
+
+export function SanadApp({ children }: { children?: React.ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  // The URL is the single source of truth: /, /demander, /verifier, /rediger.
+  const activeView: ActiveView = viewFromPath(pathname);
   const [lang, setLang] = useState<Language>('fr');
-  const [activeView, setActiveView] = useState<ActiveView>('home');
   const [modelMode, setModelMode] = useState<ModelMode>('cloud');
   const [apiOnline, setApiOnline] = useState(false);
   // Live collection evidence (/api/stats): dates, volumes and FR/AR split.
@@ -145,15 +162,21 @@ export function SanadApp() {
     }
   };
 
-  const handleSelectView = (view: ActiveView) => {
-    setActiveView(view);
+  /** Real routing: the URL changes, browser back/forward and deep links work. */
+  const go = (view: ActiveView) => {
     setProofOverlayOpen(false);
+    const target = view === 'home' ? '/' : VIEW_PATH[view];
+    if (pathname !== target) router.push(target);
+  };
+
+  const handleSelectView = (view: ActiveView) => {
     if (view !== 'home') {
       const matching = sessions.find((s) => s.category === view);
       if (matching && !sessions.some((s) => s.id === activeSessionId && s.category === view)) {
         setActiveSessionId(matching.id);
       }
     }
+    go(view);
   };
 
   const handleOpenLiveCitation = (cite: AnswerCitationRef) => {
@@ -168,22 +191,23 @@ export function SanadApp() {
   };
 
   const handleSelectCategory = (cat: HistoryCategory) => {
-    setActiveView(cat);
     setProofOverlayOpen(false);
     const first = sessions.find((s) => s.category === cat);
     if (first) {
       handleSelectSession(first);
+    } else {
+      go(cat);
     }
   };
 
   const handleSelectSession = (session: ChatSession) => {
     // Re-selecting the open session must not wipe a live audit/draft.
     if (session.id === activeSessionId) {
-      setActiveView(session.category);
+      go(session.category);
       return;
     }
     setActiveSessionId(session.id);
-    setActiveView(session.category);
+    go(session.category);
     setProofOverlayOpen(false);
     setLiveProof(null);
 
@@ -213,6 +237,44 @@ export function SanadApp() {
     }
   };
 
+  // Deep links (/verifier, /rediger, /demander) must select a session of that
+  // category; client-side navigation keeps the rest of the state intact.
+  useEffect(() => {
+    if (activeView === 'home') return;
+    const current = sessions.find((s) => s.id === activeSessionId);
+    if (current?.category === activeView) return;
+    const first = sessions.find((s) => s.category === activeView);
+    if (!first) return;
+    let cancelled = false;
+    // Deferred so the effect does not synchronously cascade renders.
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setActiveSessionId(first.id);
+      if (first.category === 'demander') {
+        setMessages(first.messages || []);
+        setLiveAnswerJson([]);
+      } else if (first.category === 'verifier') {
+        setFileName(first.fileName ?? '');
+        lastAuditFile.current = null;
+        setCheckPending(false);
+        setCheckError(false);
+        setLiveFindings([]);
+        setLiveConformClauses([]);
+        setFindingStatus([]);
+        setCheckStats(undefined);
+        setStepsDone(0);
+      } else {
+        if (first.draftPreset) setDraftParams((prev) => ({ ...prev, ...first.draftPreset }));
+        setDraftResult(null);
+        setDraftError(false);
+        setDraftPending(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeView, activeSessionId, sessions]);
+
   const handleCreateNewSession = (cat: HistoryCategory) => {
     const newId = `${cat}-${Date.now()}`;
     if (cat === 'demander') {
@@ -228,7 +290,7 @@ export function SanadApp() {
       setMessages([]);
       setLiveProof(null);
       setLiveAnswerJson([]);
-      setActiveView('demander');
+      go('demander');
     } else if (cat === 'verifier') {
       const newSession: ChatSession = {
         id: newId,
@@ -248,7 +310,7 @@ export function SanadApp() {
       setFindingStatus([]);
       setCheckStats(undefined);
       setStepsDone(0);
-      setActiveView('verifier');
+      go('verifier');
     } else {
       const newSession: ChatSession = {
         id: newId,
@@ -278,7 +340,7 @@ export function SanadApp() {
       setDraftResult(null);
       setDraftError(false);
       setDraftPending(false);
-      setActiveView('rediger');
+      go('rediger');
     }
   };
 
@@ -453,7 +515,7 @@ export function SanadApp() {
 
     try {
       if (!apiOnline) throw new Error('backend offline');
-      const res = await SanadAPI.checkDocument(file, modelMode, lang);
+      const res = await SanadAPI.checkDocument(file, modelMode);
       const findings = res.findings ?? [];
       setLiveFindings(findings);
       setLiveConformClauses(res.conform_clauses ?? []);
@@ -476,7 +538,7 @@ export function SanadApp() {
 
   const handleUploadDocument = (file: File, switchToCheck = false) => {
     setFileName(file.name);
-    if (switchToCheck) setActiveView('verifier');
+    if (switchToCheck) go('verifier');
     const newId = `check-${Date.now()}`;
     setSessions((prev) => [
       {
@@ -564,7 +626,9 @@ export function SanadApp() {
       />
 
       {activeView === 'home' ? (
-        <HomeView t={t} stats={collectionStats} onSelectView={handleSelectView} />
+        <div key="home" className="animate-page-in flex-1 flex flex-col min-w-0">
+          <HomeView t={t} stats={collectionStats} onSelectView={handleSelectView} />
+        </div>
       ) : (
         <div className="flex-1 flex w-full max-w-[1440px] mx-auto relative">
           {/* Left History Sidebar */}
@@ -585,7 +649,8 @@ export function SanadApp() {
             onCloseMobile={() => setMobileSidebarOpen(false)}
           />
 
-          {/* Active Workspace View */}
+          {/* Active Workspace View (animated on navbar route changes) */}
+          <div key={activeView} className="animate-page-in flex-1 flex min-w-0">
           {activeView === 'demander' && (
             <DemanderView
               t={t}
@@ -637,13 +702,12 @@ export function SanadApp() {
               onCopy={copyText}
             />
           )}
+          </div>
 
           {/* Right Official Proof Panel (docked on Demander desktop, slide-over on others/mobile) */}
           <ProofPanel
-            sourceId="s18"
             lang={lang}
             docked={activeView === 'demander'}
-            liveMode
             liveCitation={liveProof}
             isOpen={proofOverlayOpen}
             onClose={() => setProofOverlayOpen(false)}
@@ -654,6 +718,9 @@ export function SanadApp() {
           />
         </div>
       )}
+
+      {/* Route segment slot (pages render no UI; the shell owns the view). */}
+      {children}
 
       {/* Toast Feedback */}
       {toastMsg && (

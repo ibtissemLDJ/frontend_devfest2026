@@ -47,11 +47,11 @@ export function HomeView({ t, stats, onSelectView }: HomeViewProps) {
   ];
 
   return (
-    <main className="flex-1 bg-white w-full flex items-center">
-      <div className="max-w-[1440px] mx-auto w-full px-6 sm:px-10 lg:px-12 py-10 lg:py-14">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(360px,530px)_minmax(0,799px)] gap-10 lg:gap-12 items-center justify-center">
+    <main className="flex-1 bg-white w-full flex items-center lg:h-[calc(100dvh-80px)] lg:overflow-hidden">
+      <div className="max-w-[1440px] mx-auto w-full px-6 sm:px-10 lg:px-12 py-6 lg:py-3 2xl:py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(320px,470px)_minmax(0,799px)] gap-6 lg:gap-8 2xl:gap-12 items-center justify-center">
           {/* Lawyer 3D Illustration + Sage Blob + White Bottom Fade */}
-          <div className="relative w-full max-w-[530px] aspect-[574/640] mx-auto select-none">
+          <div className="relative w-full max-w-[400px] lg:max-w-[440px] 2xl:max-w-[530px] aspect-[574/640] mx-auto select-none">
             {/* Soft organic sage green backdrop blob */}
             <img
               src="/assets/lawyer-blob.svg"
@@ -73,27 +73,27 @@ export function HomeView({ t, stats, onSelectView }: HomeViewProps) {
           </div>
 
           {/* Hero Copy & 3 Interactive Mode Cards */}
-          <div className="flex flex-col gap-10 lg:gap-[54px] w-full max-w-[799px] mx-auto lg:mx-0">
+          <div className="flex flex-col gap-6 lg:gap-[22px] 2xl:gap-[40px] w-full max-w-[799px] mx-auto lg:mx-0">
             {/* Greeting & Subtitle */}
-            <div className="flex flex-col gap-4 sm:gap-[24px] text-[#1E293B]">
-              <h1 className="font-jakarta font-semibold text-[32px] sm:text-[40px] leading-[1.3] sm:leading-[56px] tracking-[-0.24px]">
+            <div className="flex flex-col gap-3 sm:gap-4 2xl:gap-[24px] text-[#1E293B]">
+              <h1 className="font-jakarta font-semibold text-[28px] sm:text-[34px] 2xl:text-[40px] leading-[1.22] tracking-[-0.24px]">
                 <span>{t.home.welcomePrefix}</span>
                 <span className="font-bold text-[#2C5F14]">{t.home.welcomeBrand}</span>
               </h1>
-              <div className="font-jakarta font-medium text-[18px] sm:text-[23px] xl:text-[26px] leading-[1.45] tracking-[-0.16px] text-[#1E293B]">
+              <div className="font-jakarta font-medium text-[16px] sm:text-[19px] 2xl:text-[24px] leading-[1.4] tracking-[-0.16px] text-[#1E293B]">
                 <p>{t.home.subtitleLine1}</p>
                 <p>{t.home.subtitleLine2}</p>
               </div>
             </div>
 
             {/* 3 Action Cards with Exact Figma Green Hover States */}
-            <div className="flex flex-col gap-5 sm:gap-[28px] w-full">
+            <div className="flex flex-col gap-3 sm:gap-4 2xl:gap-[24px] w-full">
               {cards.map((card) => (
                 <button
                   key={card.id}
                   type="button"
                   onClick={() => onSelectView(card.id)}
-                  className="group w-full min-h-[86px] px-6 sm:px-[36px] py-4 rounded-[27px] border-[1.5px] border-[#2C5F14] bg-white hover:bg-[#2C5F14] transition-all duration-200 flex items-center justify-between gap-4 text-start cursor-pointer shadow-[0_2px_8px_rgba(44,95,20,0.04)] hover:shadow-[0_10px_28px_rgba(44,95,20,0.22)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2C5F14] focus-visible:ring-offset-2"
+                  className="group w-full min-h-[70px] 2xl:min-h-[86px] px-5 sm:px-[28px] 2xl:px-[36px] py-3 2xl:py-4 rounded-[24px] 2xl:rounded-[27px] border-[1.5px] border-[#2C5F14] bg-white hover:bg-[#2C5F14] transition-all duration-200 flex items-center justify-between gap-4 text-start cursor-pointer shadow-[0_2px_8px_rgba(44,95,20,0.04)] hover:shadow-[0_10px_28px_rgba(44,95,20,0.22)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2C5F14] focus-visible:ring-offset-2"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-[16px] flex-1 min-w-0">
                     {/* Icon + Title */}
@@ -110,13 +110,13 @@ export function HomeView({ t, stats, onSelectView }: HomeViewProps) {
                           className="w-full h-full object-contain hidden group-hover:block"
                         />
                       </span>
-                      <span className="font-jakarta font-bold text-[20px] sm:text-[22px] leading-[30px] tracking-[-0.132px] text-[#1E293B] group-hover:text-[#F2F2F7] transition-colors">
+                      <span className="font-jakarta font-bold text-[18px] sm:text-[20px] 2xl:text-[22px] leading-[27px] 2xl:leading-[30px] tracking-[-0.132px] text-[#1E293B] group-hover:text-[#F2F2F7] transition-colors">
                         {card.title}
                       </span>
                     </div>
 
                     {/* Description */}
-                    <p className="font-jakarta font-medium text-[13px] sm:text-[14px] leading-[20px] tracking-[-0.08px] text-[#1E293B]/60 group-hover:text-[#F2F2F7]/80 transition-colors flex-1">
+                    <p className="font-jakarta font-medium text-[12px] sm:text-[13px] 2xl:text-[14px] leading-[18px] 2xl:leading-[20px] tracking-[-0.08px] text-[#1E293B]/60 group-hover:text-[#F2F2F7]/80 transition-colors flex-1">
                       {card.desc}
                     </p>
                   </div>
@@ -145,8 +145,8 @@ export function HomeView({ t, stats, onSelectView }: HomeViewProps) {
             </div>
 
             {/* Live collection evidence (Journal officiel 2020 → 2026) */}
-            <div className="border-t border-[#E6E5DF] pt-5 flex flex-col gap-2">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-ibm text-[12px] leading-[17px] text-[#5C6357]">
+            <div className="border-t border-[#E6E5DF] pt-3 2xl:pt-5 flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-ibm text-[11px] leading-[16px] text-[#5C6357]">
                 <span className="font-semibold uppercase tracking-wider text-[10.5px] text-[#7A8174]">
                   {t.collection.title}
                 </span>

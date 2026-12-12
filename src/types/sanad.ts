@@ -94,6 +94,8 @@ export interface AuditFindingItem {
   /** JORADP PDF link (#page=N) returned by the backend. */
   url?: string;
   page?: number;
+  /** Exact article excerpt returned by the backend (PROVE blockquote). */
+  citation?: string;
   h: LocalizedText;
   q: LocalizedText | null;
   none?: LocalizedText;
